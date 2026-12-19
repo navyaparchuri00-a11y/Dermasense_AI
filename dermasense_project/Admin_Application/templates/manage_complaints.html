@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Manage Complaints | Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Manage Complaints</h1>
+    <p class="page-subtitle">Review and resolve patient/doctor support inquiries and complaints.</p>
+  </div>
+  <a href="{% url 'admin_app:admin_dashboard' %}" class="btn btn-outline">Back to Admin Dashboard</a>
+</div>
+
+<div class="card">
+  {% if complaints %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>From</th><th>Category</th><th>Message</th><th>Status &amp; Admin Resolution</th></tr>
+        </thead>
+        <tbody>
+          {% for c in complaints %}
+            <tr>
+              <td>#{{ c.id }}</td>
+              <td>{{ c.name }}<br /><small class="muted">{{ c.email }}</small></td>
+              <td>{{ c.get_category_display }}</td>
+              <td>{{ c.message }}</td>
+              <td>
+                <form method="post" action="{% url 'admin_app:update_complaint' c.id %}" style="display:flex; flex-direction:column; gap:0.4rem;">
+                  {% csrf_token %}
+                  <select name="status">
+                    {% for val, label in status_choices %}
+                      <option value="{{ val }}" {% if c.status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <input type="text" name="admin_response" value="{{ c.admin_response }}" placeholder="Admin response note..." />
+                  <button type="submit" class="btn btn-sm">Save Update</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No complaints submitted yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#7c3aed" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="{% static 'manifest.json' %}" />
+  <link rel="icon" href="{% static 'images/logo.png' %}?v=6" type="image/svg+xml" />
+  <title>{% block title %}DermaSense AI{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=10" />
+  <style>
+    .ds-brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .ds-monogram-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.12), rgba(236, 72, 153, 0.12));
+      border: 1px solid rgba(124, 58, 237, 0.22);
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.14);
+      flex-shrink: 0;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ds-brand-logo:hover .ds-monogram-badge {
+      transform: translateY(-1px) scale(1.04);
+      box-shadow: 0 6px 16px rgba(124, 58, 237, 0.24);
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="safety-banner">
+    <strong>Educational &amp; Research Prototype:</strong> {{ platform_info.safety_banner_text }}
+  </div>
+  {% if platform_info.maintenance_notice %}
+    <div class="alert alert-warning" style="margin:0; border-radius:0; text-align:center;">
+      <strong>Platform Notice:</strong> {{ platform_info.maintenance_notice }}
+    </div>
+  {% endif %}
+
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="{% url 'home' %}" class="brand ds-brand-logo">
+        <span class="ds-monogram-badge" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="dsFlowGrad" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#7C3AED" />
+                <stop offset="55%" stop-color="#EC4899" />
+                <stop offset="100%" stop-color="#0D9488" />
+              </linearGradient>
+            </defs>
+            <path d="M12 10C12 8.895 12.895 8 14 8H24C33.389 8 40 14.611 40 24C40 33.389 33.389 40 24 40H14C12.895 40 12 39.105 12 38V10Z"
+                  stroke="url(#dsFlowGrad)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M19 16.5C25.5 16.5 31 19.5 31 24C31 28.5 25.5 31.5 19 31.5"
+                  stroke="url(#dsFlowGrad)" stroke-width="3.6" stroke-linecap="round" opacity="0.85" />
+            <circle cx="21" cy="24" r="2.6" fill="#EC4899" />
+          </svg>
+        </span>
+        <span>DermaSense <span style="background:linear-gradient(135deg,#7c3aed,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">AI</span></span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation">&#9776;</button>
+
+      <nav class="nav-menu" id="navMenu" style="flex-wrap:nowrap;">
+        <a href="{% url 'home' %}" class="nav-link">Home</a>
+        <a href="{% url 'scanner:face_scan' %}" class="nav-link">Face Scan</a>
+        <a href="{% url 'scanner:upload' %}" class="nav-link">Lesion Scan</a>
+        <a href="{% url 'scanner:mobile_camera' %}" class="nav-link">Mobile Cam</a>
+        <a href="{% url 'scanner:skin_advisor' %}" class="nav-link">Skin Advisor</a>
+        <a href="{% url 'doctors:search' %}" class="nav-link">Doctors</a>
+
+        {% if user.is_authenticated %}
+          {% if user.is_superuser or user.role == 'ADMIN' %}
+            <a href="{% url 'adminpanel:dashboard' %}" class="nav-link">Admin</a>
+          {% elif user.role == 'DOCTOR' %}
+            <a href="{% url 'doctors:dashboard' %}" class="nav-link">Doctor Portal</a>
+          {% else %}
+            <a href="{% url 'scanner:dashboard' %}" class="nav-link">Dashboard</a>
+          {% endif %}
+          <a href="{% url 'appointments:notifications' %}" class="nav-link">
+            Alerts{% if unread_notifications_count %} <span class="badge badge-warning">{{ unread_notifications_count }}</span>{% endif %}
+          </a>
+          <a href="{% url 'accounts:profile' %}" class="nav-link">Profile</a>
+          <div class="nav-actions">
+            <form action="{% url 'accounts:logout' %}" method="post" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+            </form>
+          </div>
+        {% else %}
+          <div class="nav-actions">
+            <a href="{% url 'accounts:login' %}" class="btn btn-outline btn-sm">Login</a>
+            <a href="{% url 'accounts:register' %}" class="btn btn-sm">Register</a>
+          </div>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>DermaSense AI</strong> &mdash; Intelligent, Explainable &amp; Personalized Skin Health Analysis Platform
+      </div>
+      <div>
+        <a href="{% url 'about' %}">About</a> &middot;
+        <a href="{% url 'scanner:live_scan' %}">Live Lesion Cam</a> &middot;
+        <a href="{% url 'scanner:mobile_camera' %}">Mobile Cam</a> &middot;
+        <a href="{% url 'scanner:pdf_hub' %}">PDF Reports</a> &middot;
+        <a href="{% url 'wellness:feedback' %}">Feedback</a> &middot;
+        <a href="{% url 'wellness:contact' %}">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Phone App Bottom Tab Bar -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile app navigation">
+    <a href="{% url 'home' %}" class="mobile-tab">
+      <span class="mobile-tab-icon">&#8962;</span>
+      <span>Home</span>
+    </a>
+    <a href="{% url 'scanner:face_scan' %}" class="mobile-tab">
+      <span class="mobile-tab-icon">&#128247;</span>
+      <span>Face Scan</span>
+    </a>
+    <a href="{% url 'doctors:search' %}" class="mobile-tab">
+      <span class="mobile-tab-icon">&#9877;</span>
+      <span>Doctors</span>
+    </a>
+    <a href="{% url 'appointments:history' %}" class="mobile-tab">
+      <span class="mobile-tab-icon">&#128197;</span>
+      <span>Bookings</span>
+    </a>
+    <a href="{% if user.is_authenticated %}{% url 'accounts:profile' %}{% else %}{% url 'accounts:login' %}{% endif %}" class="mobile-tab">
+      <span class="mobile-tab-icon">&#128100;</span>
+      <span>{% if user.is_authenticated %}Profile{% else %}Sign In{% endif %}</span>
+    </a>
+  </nav>
+
+  <script src="{% static 'js/main.js' %}?v=5"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

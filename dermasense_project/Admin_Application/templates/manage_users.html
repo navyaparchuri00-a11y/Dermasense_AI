@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Manage Users | Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Manage Users</h1>
+    <p class="page-subtitle">All registered Patient, Doctor, and Admin accounts.</p>
+  </div>
+  <a href="{% url 'admin_app:admin_dashboard' %}" class="btn btn-outline">Back to Admin Dashboard</a>
+</div>
+
+<div class="card">
+  {% if users %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td>{{ u.full_name }}</td>
+              <td>{{ u.email }}</td>
+              <td><span class="badge badge-info">{{ u.get_role_display }}</span></td>
+              <td>{% if u.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-danger">Inactive</span>{% endif %}</td>
+              <td>{{ u.created_at|date:"M d, Y" }}</td>
+              <td>
+                {% if u.id != user.id %}
+                  <form method="post" action="{% url 'admin_app:toggle_user_active' u.id %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline">{% if u.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+                  </form>
+                {% else %}
+                  <span class="muted">You</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No users found.</div>
+  {% endif %}
+</div>
+{% endblock %}

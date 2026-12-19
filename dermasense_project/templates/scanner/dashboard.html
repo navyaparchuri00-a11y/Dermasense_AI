@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}User Dashboard | DermaSense AI{% endblock %}
+
+{% block content %}
+<style>
+  .dash-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.15rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .dash-ring-card {
+    background: var(--surface);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 1.15rem 1.2rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .dash-ring-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(88, 63, 145, 0.11);
+  }
+
+  .dash-svg-ring {
+    position: relative;
+    width: 66px;
+    height: 66px;
+    flex-shrink: 0;
+  }
+
+  .dash-svg-ring svg {
+    width: 66px;
+    height: 66px;
+    transform: rotate(-90deg);
+  }
+
+  .dash-svg-val {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.08rem;
+    color: #1e1b2e;
+  }
+
+  .dash-ring-meta strong {
+    display: block;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+
+  .dash-ring-meta span {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #1e1b2e;
+  }
+
+  .streak-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .streak-days {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+
+  .streak-day {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    border: 1px solid #ddd6fe;
+    background: rgba(255, 255, 255, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #5b5675;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .streak-day.done {
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
+  }
+
+  @media (max-width: 960px) {
+    .dash-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .dash-kpi-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="page-header" style="display:flex; flex-direction:column; align-items:stretch; gap:0.75rem;">
+  <div>
+    <div class="ds-page-banner" style="background-image: linear-gradient(90deg, rgba(251,248,255,0.98) 0%, rgba(253,242,248,0.95) 52%, rgba(255,255,255,0.0) 72%), url('{% static 'images/dashboard-banner.png' %}');">
+  <div class="ds-page-banner-inner">
+    <h1 class="page-title">Patient Health Dashboard</h1>
+    <p class="page-subtitle" style="margin-bottom:0;">Track your skin scores, recent lesion scans, 7-day routine streaks, and dermatologist follow-ups.</p>
+  </div>
+</div>
+    <p class="page-subtitle">Track skin scans, daily routine streaks, environmental UV alerts, and educational guidance.</p>
+  </div>
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+    <a href="/scanner/face-scan/" class="btn">Face Scan &amp; Radar</a>
+    <a href="{% url 'scanner:upload' %}" class="btn btn-outline">Upload Scan</a>
+    <a href="{% url 'scanner:live_scan' %}" class="btn btn-secondary">Live Camera</a>
+    <a href="/scanner/skin-advisor/" class="btn btn-outline">Skin Advisor</a>
+  </div>
+</div>
+
+<!-- SKNN-Style Circular KPI Rings -->
+<div class="dash-kpi-grid">
+  <div class="dash-ring-card">
+    <div class="dash-svg-ring">
+      <svg viewBox="0 0 66 66">
+        <circle cx="33" cy="33" r="27" fill="none" stroke="#ede9fe" stroke-width="6"></circle>
+        <circle cx="33" cy="33" r="27" fill="none" stroke="#7c3aed" stroke-width="6"
+                stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="36"></circle>
+      </svg>
+      <div class="dash-svg-val">{{ total_scans|default:0 }}</div>
+    </div>
+    <div class="dash-ring-meta">
+      <strong>Total Scans</strong>
+      <span>Skin History</span>
+    </div>
+  </div>
+
+  <div class="dash-ring-card">
+    <div class="dash-svg-ring">
+      <svg viewBox="0 0 66 66">
+        <circle cx="33" cy="33" r="27" fill="none" stroke="#fce7f3" stroke-width="6"></circle>
+        <circle cx="33" cy="33" r="27" fill="none" stroke="#ec4899" stroke-width="6"
+                stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="54"></circle>
+      </svg>
+      <div class="dash-svg-val">{{ active_reminders_count|default:0 }}</div>
+    </div>
+    <div class="dash-ring-meta">
+      <strong>Active Reminders</strong>
+      <span>Re-Check Alerts</span>
+    </div>
+  </div>
+
+  <div class="dash-ring-card">
+    <div class="dash-svg-ring">
+      <svg viewBox="0 0 66 66">
+        <circle cx="33" cy="33" r="27" fill="none" stroke="#ccfbf1" stroke-width="6"></circle>
+        <circle cx="33" cy="33" r="27" fill="none" stroke="#0f766e" stroke-width="6"
+                stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="48"></circle>
+      </svg>
+      <div class="dash-svg-val">{{ appointments_count|default:0 }}</div>
+    </div>
+    <div class="dash-ring-meta">
+      <strong>Appointments</strong>
+      <span>Dermatology Visits</span>
+    </div>
+  </div>
+
+  <div class="dash-ring-card">
+    <div class="dash-svg-ring">
+      <svg viewBox="0 0 66 66">
+        <circle cx="33" cy="33" r="27" fill="none" stroke="#e0f2fe" stroke-width="6"></circle>
+        <circle cx="33" cy="33" r="27" fill="none" stroke="#0284c7" stroke-width="6"
+                stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="25"></circle>
+      </svg>
+      <div class="dash-svg-val" id="streakRingCount">0/7</div>
+    </div>
+    <div class="dash-ring-meta">
+      <strong>Routine Streak</strong>
+      <span>7-Day Consistency</span>
+    </div>
+  </div>
+</div>
+
+<!-- 7-Day Skincare Routine Streak Tracker -->
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div class="streak-row">
+    <div>
+      <h3 class="card-title" style="margin-bottom:0.2rem;">7-Day Skincare Routine Tracker</h3>
+      <p class="muted" style="margin:0;font-size:0.88rem;">
+        Tap each day after completing your AM/PM cleanser, moisturizer, and sunscreen routine.
+      </p>
+    </div>
+    <div class="streak-days" id="streakDaysBox">
+      <button type="button" class="streak-day" data-day="0">Mon</button>
+      <button type="button" class="streak-day" data-day="1">Tue</button>
+      <button type="button" class="streak-day" data-day="2">Wed</button>
+      <button type="button" class="streak-day" data-day="3">Thu</button>
+      <button type="button" class="streak-day" data-day="4">Fri</button>
+      <button type="button" class="streak-day" data-day="5">Sat</button>
+      <button type="button" class="streak-day" data-day="6">Sun</button>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 1.5rem;">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+      <h3 class="card-title" style="margin:0;">Recent Scans</h3>
+      <a href="{% url 'scanner:history' %}" class="btn btn-sm btn-outline">View All</a>
+    </div>
+    {% if recent_scans %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Top Prediction</th>
+              <th>Confidence</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for scan in recent_scans %}
+              <tr>
+                <td>{{ scan.uploaded_at|date:"M d, Y" }}</td>
+                <td>{% if scan.prediction %}{{ scan.prediction.predicted_class }}{% else %}-{% endif %}</td>
+                <td>{% if scan.prediction %}{{ scan.prediction.confidence_pct }}%{% else %}-{% endif %}</td>
+                <td style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                  <a href="{% url 'scanner:results' scan.id %}" class="btn btn-sm btn-outline">View</a>
+                  <a href="{% url 'scanner:download_pdf' scan.id %}" class="btn btn-sm btn-secondary">PDF</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        No scans recorded yet. Upload a skin image or use Live Camera to start your history.
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Monitoring Reminders &amp; Quick Tools</h3>
+    {% if reminders %}
+      <ul style="padding-left:0; list-style:none; margin-top:0;">
+        {% for r in reminders %}
+          <li style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.45rem 0; border-bottom:1px solid var(--border);">
+            <div>
+              <strong>{{ r.title }}</strong><br />
+              <small class="muted">{{ r.remind_at|date:"M d, Y H:i" }}</small>
+            </div>
+            <div style="display:flex; gap:0.35rem;">
+              <form method="post" action="{% url 'scanner:toggle_reminder' r.id %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline">Done</button>
+              </form>
+              <form method="post" action="{% url 'scanner:delete_reminder' r.id %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger">&times;</button>
+              </form>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state" style="margin-bottom:1rem;">
+        No active monitoring reminders. Add one below to schedule a skin re-check.
+      </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'scanner:create_reminder' %}" style="margin:0.85rem 0;">
+      {% csrf_token %}
+      <div class="grid grid-2" style="gap:0.5rem;">
+        <input type="text" name="title" placeholder="Reminder (e.g., Re-check forearm)" required />
+        <input type="datetime-local" name="remind_at" required />
+      </div>
+      <button type="submit" class="btn btn-sm" style="margin-top:0.5rem;">Add Monitoring Reminder</button>
+    </form>
+
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <a href="{% url 'scanner:pdf_hub' %}" class="btn btn-sm btn-secondary">PDF Report Downloader</a>
+      <a href="{% url 'scanner:compare' %}" class="btn btn-sm btn-outline">Compare Two Scans</a>
+      <a href="{% url 'appointments:history' %}" class="btn btn-sm btn-outline">My Appointments</a>
+      <a href="{% url 'doctors:search' %}" class="btn btn-sm btn-outline">Nearby GPS Doctors</a>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+      <h3 class="card-title" style="margin:0;">Environmental Skin-Care Context</h3>
+      <span class="badge badge-info">Separate from AI Predictions</span>
+    </div>
+    <p class="muted" style="margin-top:0.35rem;">
+      Live UV, temperature, and humidity alerts for general skin protection—never mixed with CNN image analysis.
+    </p>
+    <form method="get" style="display:flex; gap:0.5rem; margin-bottom:0.85rem;">
+      <input type="text" name="env_city" value="{{ env_city }}" placeholder="Enter city (e.g., Hyderabad)" />
+      <button type="submit" class="btn btn-sm">Check UV</button>
+    </form>
+    {% if env_data %}
+      {% if env_data.available %}
+        <p style="margin:0 0 0.5rem;">
+          <strong>{{ env_data.city }}:</strong>
+          {{ env_data.temperature_c }}&deg;C &middot;
+          Humidity {{ env_data.humidity }}% &middot;
+          UV Index <strong>{{ env_data.uv_index }}</strong>
+        </p>
+        <ul style="margin:0; padding-left:1.2rem; font-size:0.9rem;">
+          {% for alert_text in env_data.alerts %}
+            <li>{{ alert_text }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="alert alert-warning" style="margin-bottom:0;">{{ env_data.error }}</div>
+      {% endif %}
+    {% else %}
+      <div class="alert alert-info" style="margin-bottom:0;">
+        Enter a city above (or save your city in Profile) to check local UV, weather, and skincare alerts.
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+      <h3 class="card-title" style="margin:0;">Educational Skin Assistant</h3>
+      <select id="assistantLang" style="width:auto; padding:0.35rem 0.6rem;">
+        <option value="en" {% if preferred_lang == 'en' %}selected{% endif %}>English</option>
+        <option value="te" {% if preferred_lang == 'te' %}selected{% endif %}>తెలుగు (Telugu)</option>
+        <option value="hi" {% if preferred_lang == 'hi' %}selected{% endif %}>हिन्दी (Hindi)</option>
+        <option value="ta" {% if preferred_lang == 'ta' %}selected{% endif %}>தமிழ் (Tamil)</option>
+        <option value="kn" {% if preferred_lang == 'kn' %}selected{% endif %}>ಕನ್ನಡ (Kannada)</option>
+        <option value="ml" {% if preferred_lang == 'ml' %}selected{% endif %}>മലയാളം (Malayalam)</option>
+        <option value="mr" {% if preferred_lang == 'mr' %}selected{% endif %}>मराठी (Marathi)</option>
+        <option value="bn" {% if preferred_lang == 'bn' %}selected{% endif %}>বাংলা (Bengali)</option>
+        <option value="gu" {% if preferred_lang == 'gu' %}selected{% endif %}>ગુજરાતી (Gujarati)</option>
+        <option value="pa" {% if preferred_lang == 'pa' %}selected{% endif %}>ਪੰਜਾਬੀ (Punjabi)</option>
+        <option value="or" {% if preferred_lang == 'or' %}selected{% endif %}>ଓଡ଼ିଆ (Odia)</option>
+        <option value="ur" {% if preferred_lang == 'ur' %}selected{% endif %}>اردو (Urdu)</option>
+        <option value="as" {% if preferred_lang == 'as' %}selected{% endif %}>অসমীয়া (Assamese)</option>
+      </select>
+    </div>
+    <div class="assistant-panel">
+      <div class="assistant-messages" id="assistantMessages">
+        <div class="chat-msg bot">
+          {% if preferred_lang == 'te' %}
+            నమస్కారం! చర్మ ఆరోగ్యం, Grad-CAM, UV జాగ్రత్తలు మరియు డాక్టర్ బుకింగ్ గురించి తెలుగులో లేదా ఇంగ్లీష్‌లో అడగండి.
+          {% else %}
+            Hello! Ask general skin-health or DermaSense AI questions in English or 12 Indian languages. I provide educational guidance only, not medical diagnoses.
+          {% endif %}
+        </div>
+      </div>
+      <form id="assistantForm" data-endpoint="{% url 'wellness:assistant_ask' %}" style="display:flex; gap:0.5rem; padding:0.75rem; border-top:1px solid var(--border);">
+        {% csrf_token %}
+        <input type="text" id="assistantInput" placeholder="Ask a general skin-health question..." />
+        <button type="submit" class="btn btn-sm">Ask</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/assistant.js' %}"></script>
+<script>
+  (function () {
+    const STORAGE_KEY = "dermasense_streak_v1";
+    const buttons = document.querySelectorAll(".streak-day");
+    const ringCount = document.getElementById("streakRingCount");
+    let saved = [];
+    try {
+      saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    } catch (e) {
+      saved = [];
+    }
+
+    function renderStreak() {
+      buttons.forEach(btn => {
+        const idx = Number(btn.dataset.day);
+        btn.classList.toggle("done", saved.includes(idx));
+      });
+      if (ringCount) ringCount.textContent = saved.length + "/7";
+    }
+
+    buttons.forEach(btn => {
+      btn.addEventListener("click", function () {
+        const idx = Number(btn.dataset.day);
+        if (saved.includes(idx)) {
+          saved = saved.filter(d => d !== idx);
+        } else {
+          saved.push(idx);
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        renderStreak();
+      });
+    });
+
+    renderStreak();
+  })();
+</script>
+{% endblock %}

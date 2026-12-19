@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Find Verified Dermatologists | DermaSense AI{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Nearby Verified Dermatologists</h1>
+    <p class="page-subtitle">Only real, admin-verified doctors with active clinic profiles are displayed.</p>
+  </div>
+  <a href="{% url 'appointments:history' %}" class="btn btn-outline">My Appointments</a>
+</div>
+
+<div class="gps-bar" style="flex-direction:column; align-items:stretch; gap:0.85rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+    <div style="display:flex; align-items:center; gap:0.9rem;">
+      <div class="gps-radar {% if gps_active %}scanning{% endif %}" id="gpsRadarIndicator" aria-hidden="true">
+        <span class="gps-ring"></span>
+        <span class="gps-ring delay"></span>
+        <span class="gps-dot"></span>
+      </div>
+      <div>
+        <strong>Live GPS Doctor Locator</strong><br />
+        <span class="muted" id="gpsStatusText">
+          {% if gps_active %}
+            GPS active ({{ user_lat }}, {{ user_lng }}). Verified clinics with coordinates are sorted nearest first.
+          {% else %}
+            Use your live browser GPS, or enter a city/area below to pin your GPS coordinates and measure clinic distance.
+          {% endif %}
+        </span>
+      </div>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button type="button" id="detectGpsBtn" class="btn">Use My Live GPS</button>
+      {% if gps_active %}
+        <a href="{% url 'doctors:search' %}" class="btn btn-outline btn-sm">Clear GPS</a>
+      {% endif %}
+    </div>
+  </div>
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; border-top:1px solid var(--border); padding-top:0.7rem;">
+    <input type="text" id="gpsAddressInput" placeholder="Fallback: enter city/area (e.g., Hyderabad, Vijayawada)" style="flex:1; min-width:210px; max-width:340px;" />
+    <button type="button" id="pinAddressGpsBtn" class="btn btn-sm btn-secondary">Pin Location on GPS Map</button>
+    <span class="muted" style="font-size:0.82rem;">Quick GPS:</span>
+    <button type="button" class="btn btn-sm btn-outline gps-city-chip" data-city="Hyderabad" data-lat="17.385044" data-lng="78.486671">Hyderabad</button>
+    <button type="button" class="btn btn-sm btn-outline gps-city-chip" data-city="Vijayawada" data-lat="16.506174" data-lng="80.648015">Vijayawada</button>
+    <button type="button" class="btn btn-sm btn-outline gps-city-chip" data-city="Guntur" data-lat="16.306652" data-lng="80.436540">Guntur</button>
+    <button type="button" class="btn btn-sm btn-outline gps-city-chip" data-city="Visakhapatnam" data-lat="17.686815" data-lng="83.218482">Vizag</button>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  <form method="get" id="doctorSearchForm" class="grid grid-3" style="align-items:end;">
+    <input type="hidden" id="gpsLatInput" name="lat" value="{{ user_lat }}" />
+    <input type="hidden" id="gpsLngInput" name="lng" value="{{ user_lng }}" />
+    <div class="form-group" style="margin-bottom:0;">
+      <label for="cityQuery">City / Location</label>
+      <input type="text" id="cityQuery" name="city" value="{{ request.GET.city }}" placeholder="e.g., Hyderabad, Vijayawada" />
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label for="specQuery">Specialization / Name</label>
+      <input type="text" id="specQuery" name="q" value="{{ request.GET.q }}" placeholder="Dermatology, Pediatric Skin..." />
+    </div>
+    <button type="submit" class="btn">Search Verified Doctors</button>
+  </form>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+    <h3 class="card-title" style="margin:0;">Interactive Nearby Clinic Map</h3>
+    <span class="muted" style="font-size:0.85rem;">Shows your live GPS marker &amp; verified doctor clinics</span>
+  </div>
+  <div id="nearbyDoctorsMap"
+       data-user-lat="{{ user_lat }}"
+       data-user-lng="{{ user_lng }}"
+       style="height: 320px; width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #e2e8f0;">
+  </div>
+  <div id="doctorsGeoData" style="display:none;">
+    {% for doc in doctors %}
+      {% if doc.latitude and doc.longitude %}
+        <span class="doctor-geo-item"
+              data-name="Dr. {{ doc.user.full_name }}"
+              data-clinic="{{ doc.clinic_name }}"
+              data-city="{{ doc.city }}"
+              data-lat="{{ doc.latitude }}"
+              data-lng="{{ doc.longitude }}"
+              data-distance="{{ doc.distance_km|default_if_none:'' }}"
+              data-url="{% url 'doctors:detail' doc.id %}"></span>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>
+
+{% if doctors %}
+  <div class="grid grid-2">
+    {% for doc in doctors %}
+      <div class="card doctor-card-animated">
+        <div style="display:flex; justify-content:space-between; align-items:start; gap:0.5rem;">
+          <div>
+            <h3 class="card-title" style="margin-bottom:0.2rem;">Dr. {{ doc.user.full_name }}</h3>
+            <p class="muted" style="margin:0;">{{ doc.specialization }} &middot; {{ doc.qualifications }}</p>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:end; gap:0.25rem;">
+            <span class="badge badge-success">Verified</span>
+            {% if doc.distance_km is not None %}
+              <span class="badge badge-info">{{ doc.distance_km }} km away</span>
+            {% endif %}
+          </div>
+        </div>
+        <p style="margin:0.75rem 0 0.25rem;"><strong>Clinic:</strong> {{ doc.clinic_name }}</p>
+        <p style="margin:0 0 0.25rem;"><strong>Address:</strong> {{ doc.clinic_address }}, {{ doc.city }} {{ doc.pincode }}</p>
+        <p style="margin:0 0 0.75rem;"><strong>Phone:</strong> {{ doc.clinic_phone }} &middot; <strong>Fee:</strong> &#8377;{{ doc.consultation_fee }}</p>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <a href="{% url 'doctors:detail' doc.id %}" class="btn btn-sm">View Profile &amp; Slots</a>
+          {% if doc.clinic_phone %}
+            <a href="tel:{{ doc.clinic_phone }}" class="btn btn-sm btn-outline">Call Clinic</a>
+          {% endif %}
+          {% if doc.latitude and doc.longitude %}
+            <a href="https://www.google.com/maps/dir/?api=1&destination={{ doc.latitude }},{{ doc.longitude }}" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">Navigate (GPS)</a>
+          {% else %}
+            <a href="https://www.google.com/maps/search/?api=1&query={{ doc.clinic_address|urlencode }}%20{{ doc.city|urlencode }}" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">Map Navigation</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'js/gps_locator.js' %}?v=6"></script>
+{% endblock %}

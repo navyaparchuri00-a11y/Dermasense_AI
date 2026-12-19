@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Manage Platform Information | Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Manage Platform Information</h1>
+    <p class="page-subtitle">Configure global safety notice, support contact details, about text, and maintenance alerts.</p>
+  </div>
+  <a href="{% url 'admin_app:admin_dashboard' %}" class="btn btn-outline">Back to Admin Dashboard</a>
+</div>
+
+<div class="card">
+  <form method="post">
+    {% csrf_token %}
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label for="id_site_name">Platform Title</label>
+        <input type="text" id="id_site_name" name="site_name" value="{{ platform_setting.site_name }}" required />
+      </div>
+      <div class="form-group">
+        <label for="id_support_email">Support Email</label>
+        <input type="email" id="id_support_email" name="support_email" value="{{ platform_setting.support_email }}" required />
+      </div>
+      <div class="form-group">
+        <label for="id_support_phone">Support Phone</label>
+        <input type="text" id="id_support_phone" name="support_phone" value="{{ platform_setting.support_phone }}" />
+      </div>
+      <div class="form-group">
+        <label for="id_support_hours">Support Hours</label>
+        <input type="text" id="id_support_hours" name="support_hours" value="{{ platform_setting.support_hours }}" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="id_safety_banner_text">Top Medical Safety Banner Text</label>
+      <input type="text" id="id_safety_banner_text" name="safety_banner_text" value="{{ platform_setting.safety_banner_text }}" required />
+    </div>
+
+    <div class="form-group">
+      <label for="id_about_mission">About Page Mission Summary</label>
+      <textarea id="id_about_mission" name="about_mission" rows="3">{{ platform_setting.about_mission }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="id_maintenance_notice">Optional Sitewide Announcement / Maintenance Notice</label>
+      <input type="text" id="id_maintenance_notice" name="maintenance_notice" value="{{ platform_setting.maintenance_notice }}" placeholder="Leave blank when normal operations apply." />
+    </div>
+
+    <button type="submit" class="btn">Save Platform Information</button>
+  </form>
+</div>
+{% endblock %}

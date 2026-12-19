@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Doctor Login | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 460px; margin: 0 auto;">
+  <h2 style="margin-top:0;">Doctor Portal Sign In</h2>
+  <p class="muted">Sign in to manage verification status, time slots, and patient appointment requests.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn" style="width:100%;">Sign In to Doctor Portal</button>
+  </form>
+  {% include "accounts/_google_button.html" with oauth_role="DOCTOR" %}
+  <p class="muted" style="margin-top:1rem; text-align:center;">
+    New dermatologist? <a href="{% url 'doctor_portal:register' %}">Register here</a>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Grad-CAM Explainability | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Grad-CAM Visual Explanation</h1>
+    <p class="page-subtitle">Gradient-weighted Class Activation Mapping from the final CNN convolutional layer.</p>
+  </div>
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+    {% if scan %}
+      <a href="{% url 'scanner:results' scan.id %}" class="btn btn-outline">Back to Results</a>
+      <a href="{% url 'scanner:download_pdf' scan.id %}" class="btn btn-secondary">Download PDF Report</a>
+    {% else %}
+      <a href="{% url 'scanner:results_preview' %}" class="btn btn-outline">Back to Results</a>
+    {% endif %}
+    <a href="{% url 'scanner:upload' %}" class="btn">New Scan</a>
+  </div>
+</div>
+
+{% if scan and scan.prediction %}
+  <div class="card" style="margin-bottom:1.25rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+      <div>
+        <strong>Top Match:</strong> {{ predicted_display }} &middot;
+        <strong>Model Score:</strong> {{ scan.prediction.confidence_pct }}%
+      </div>
+      {% if scan.prediction.is_uncertain %}
+        <span class="badge badge-warning">Uncertain (&lt; 60%)</span>
+      {% else %}
+        <span class="badge badge-success">Explained Prediction</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid grid-3" style="margin-bottom: 1.5rem;">
+    <div class="card">
+      <h3 class="card-title">1. Original Uploaded Image</h3>
+      <div class="preview-box">
+        <img src="{% url 'scanner:protected_image' scan.id 'original' %}" alt="Original skin image" />
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="card-title">2. Grad-CAM Heatmap</h3>
+      <div class="preview-box">
+        {% if scan.prediction.gradcam_heatmap %}
+          <img src="{% url 'scanner:protected_image' scan.id 'heatmap' %}" alt="Grad-CAM heatmap" />
+        {% else %}
+          <span>Heatmap unavailable</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="card-title">3. Combined Heatmap Overlay</h3>
+      <div class="preview-box">
+        {% if scan.prediction.gradcam_overlay %}
+          <img src="{% url 'scanner:protected_image' scan.id 'overlay' %}" alt="Combined Grad-CAM overlay" />
+        {% else %}
+          <span>Overlay unavailable</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Explanation of Important Image Regions</h3>
+    <p>{{ scan.prediction.gradcam_explanation }}</p>
+    <div class="alert alert-info" style="margin-bottom:0;">
+      <strong>Color Guide:</strong> Red and yellow areas show regions with the strongest influence on the CNN output; blue areas had minimal influence.
+      Always inspect whether warm regions align with the actual skin spot rather than background shadows or hair.
+    </div>
+  </div>
+{% else %}
+  <div class="card">
+    <div class="empty-state">
+      <h3 style="margin-top:0;">No Grad-CAM Scan Selected Yet</h3>
+      <p>Upload or capture a skin image to automatically generate the original, heatmap, and combined Grad-CAM views.</p>
+      <a href="{% url 'scanner:upload' %}" class="btn">Upload Skin Image</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

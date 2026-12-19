@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Feedback | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Platform Feedback</h1>
+    <p class="page-subtitle">Share your experience with DermaSense AI to help improve usability and care navigation.</p>
+  </div>
+  <a href="{% url 'wellness:contact' %}" class="btn btn-outline">Contact &amp; Complaints</a>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3 class="card-title">Submit Feedback</h3>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="fbName">Your Name</label>
+        <input type="text" id="fbName" name="name" value="{% if user.is_authenticated %}{{ user.full_name }}{% endif %}" required />
+      </div>
+      <div class="form-group">
+        <label for="fbEmail">Email Address</label>
+        <input type="email" id="fbEmail" name="email" value="{% if user.is_authenticated %}{{ user.email }}{% endif %}" required />
+      </div>
+      <div class="form-group">
+        <label for="fbRating">Rating (1 to 5 Stars)</label>
+        <select id="fbRating" name="rating">
+          <option value="5">5 - Excellent</option>
+          <option value="4">4 - Good</option>
+          <option value="3">3 - Average</option>
+          <option value="2">2 - Needs Improvement</option>
+          <option value="1">1 - Poor</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="fbComments">Comments</label>
+        <textarea id="fbComments" name="comments" rows="4" placeholder="Tell us what worked well or what we can improve..." required></textarea>
+      </div>
+      <button type="submit" class="btn">Submit Feedback</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">My Previous Feedback</h3>
+    {% if my_feedback %}
+      <ul style="padding-left:1.1rem; margin:0;">
+        {% for f in my_feedback %}
+          <li style="margin-bottom:0.65rem;">
+            <strong>{{ f.rating }}/5 Stars</strong> &mdash; {{ f.comments }}<br />
+            <small class="muted">{{ f.created_at|date:"M d, Y" }} &middot; {% if f.is_reviewed %}Reviewed by Admin{% else %}Pending review{% endif %}</small>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">No feedback submitted yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Register | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 540px; margin: 0 auto;">
+  <h2 style="margin-top:0;">Create Your Account</h2>
+  <p class="muted">Register as a Patient or Dermatologist using your email address.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn" style="width:100%;">Create Account</button>
+  </form>
+  {% include "accounts/_google_button.html" %}
+  <p class="muted" style="margin-top: 1rem; text-align:center;">
+    Already have an account? <a href="{% url 'accounts:login' %}">Sign in here</a>.
+  </p>
+</div>
+{% endblock %}

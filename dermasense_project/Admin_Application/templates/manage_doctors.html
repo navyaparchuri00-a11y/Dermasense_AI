@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Manage Doctors | Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Manage Doctors</h1>
+    <p class="page-subtitle">Review registered dermatologists, inspect uploaded credentials, and update verification status.</p>
+  </div>
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+    <a href="{% url 'admin_app:verify_doctors' %}" class="btn">Pending Verifications</a>
+    <a href="{% url 'admin_app:admin_dashboard' %}" class="btn btn-outline">Dashboard</a>
+  </div>
+</div>
+
+<div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
+  <a href="{% url 'admin_app:manage_doctors' %}" class="btn btn-sm {% if status_filter == 'ALL' %}btn-secondary{% else %}btn-outline{% endif %}">All Doctors</a>
+  {% for code, label in status_choices %}
+    <a href="?status={{ code }}" class="btn btn-sm {% if status_filter == code %}btn-secondary{% else %}btn-outline{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  {% if doctors %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Doctor</th><th>License #</th><th>Clinic &amp; City</th><th>Fee</th><th>Credentials</th><th>Status</th><th>Admin Control</th></tr>
+        </thead>
+        <tbody>
+          {% for doc in doctors %}
+            <tr>
+              <td>Dr. {{ doc.user.full_name }}<br /><small class="muted">{{ doc.specialization }}</small></td>
+              <td><code>{{ doc.medical_license_number }}</code></td>
+              <td>{{ doc.clinic_name }}<br /><small class="muted">{{ doc.city }}</small></td>
+              <td>&#8377;{{ doc.consultation_fee }}</td>
+              <td>
+                {% for d in doc.verification_docs.all %}
+                  <a href="{% url 'doctors:protected_doc' d.id %}" target="_blank">{{ d.get_doc_type_display }}</a>{% if not forloop.last %}<br />{% endif %}
+                {% empty %}
+                  <span class="muted">None</span>
+                {% endfor %}
+              </td>
+              <td>
+                <span class="badge {% if doc.is_verified %}badge-success{% elif doc.verification_status == 'REJECTED' %}badge-danger{% else %}badge-warning{% endif %}">
+                  {{ doc.get_verification_status_display }}
+                </span>
+              </td>
+              <td>
+                <form method="post" action="{% url 'admin_app:decide_doctor_verification' doc.id %}" style="display:flex; gap:0.35rem; flex-wrap:wrap; margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="manage_doctors" />
+                  {% if doc.verification_status != 'VERIFIED' %}
+                    <button type="submit" name="decision" value="verify" class="btn btn-sm">Approve</button>
+                  {% endif %}
+                  {% if doc.verification_status != 'REJECTED' %}
+                    <button type="submit" name="decision" value="reject" class="btn btn-sm btn-danger">Reject</button>
+                  {% endif %}
+                  {% if doc.verification_status != 'PENDING' %}
+                    <button type="submit" name="decision" value="pending" class="btn btn-sm btn-outline">Set Pending</button>
+                  {% endif %}
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No doctor profiles match this filter.</div>
+  {% endif %}
+</div>
+{% endblock %}

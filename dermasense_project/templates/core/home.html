@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}DermaSense AI — Intelligent Skin Health & Skincare Guidance{% endblock %}
+
+{% block content %}
+<style>
+  .ds-hero-saas {
+    position: relative;
+    overflow: hidden;
+    min-height: 440px;
+    background:
+      linear-gradient(90deg, rgba(251, 248, 255, 0.96) 0%, rgba(253, 242, 248, 0.86) 40%, rgba(255, 255, 255, 0.0) 62%),
+      url("{% static 'images/hero-skin.png' %}") right center / cover no-repeat;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 28px;
+    padding: 2.5rem 2.5rem;
+    box-shadow: 0 20px 50px rgba(88, 63, 145, 0.09);
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 2rem;
+    align-items: center;
+    margin-bottom: 2rem;
+  }
+
+  .ds-hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(124, 58, 237, 0.1);
+    color: #6d28d9;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-bottom: 1rem;
+  }
+
+  .ds-hero-title {
+    margin: 0 0 0.9rem;
+    font-size: clamp(2rem, 3.8vw, 3rem);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    color: #1e1b2e;
+  }
+
+  .ds-hero-title em {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-weight: 600;
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .ds-hero-sub {
+    margin: 0 0 1.45rem;
+    color: #5b5675;
+    font-size: 1rem;
+    max-width: 500px;
+  }
+
+  .ds-hero-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .ds-hero-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+    max-width: 480px;
+  }
+
+  .ds-metric-pill {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(226, 219, 243, 0.9);
+    border-radius: 16px;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .ds-metric-num {
+    font-size: 1.18rem;
+    font-weight: 800;
+    color: #1e1b2e;
+    line-height: 1.2;
+  }
+
+  .ds-metric-lbl {
+    font-size: 0.73rem;
+    color: #645e7e;
+    font-weight: 600;
+  }
+
+  /* Right Side: Keep Face 100% Clear with Tiny Corner Floating Pills (SkinorAI style) */
+  .ds-face-float-zone {
+    position: relative;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+
+  .ds-float-pill-top {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 16px;
+    padding: 0.6rem 0.9rem;
+    box-shadow: 0 12px 28px rgba(88, 63, 145, 0.12);
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .ds-ring-mini {
+    position: relative;
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+  }
+
+  .ds-ring-mini svg {
+    width: 46px;
+    height: 46px;
+    transform: rotate(-90deg);
+  }
+
+  .ds-ring-mini span {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #1e1b2e;
+  }
+
+  .ds-float-pill-bottom {
+    align-self: flex-start;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 999px;
+    padding: 0.45rem 0.95rem;
+    box-shadow: 0 10px 24px rgba(88, 63, 145, 0.12);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #1e1b2e;
+  }
+
+  .ds-feature-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    margin-bottom: 0.75rem;
+    background: linear-gradient(135deg, #f5f3ff, #fce7f3);
+  }
+
+  @media (max-width: 900px) {
+    .ds-hero-saas {
+      grid-template-columns: 1fr;
+      padding: 2rem 1.4rem;
+      background:
+        linear-gradient(180deg, rgba(251, 248, 255, 0.94) 0%, rgba(253, 242, 248, 0.9) 100%);
+    }
+    .ds-face-float-zone {
+      min-height: auto;
+      gap: 0.75rem;
+      align-items: flex-start;
+    }
+    .ds-hero-metrics {
+      max-width: 100%;
+    }
+  }
+</style>
+
+<section class="ds-hero-saas">
+  <div>
+    <div class="ds-hero-kicker">
+      <span>✨ AI-Powered Skin Health &amp; Care</span>
+    </div>
+    <h1 class="ds-hero-title">
+      Understand <em>Your Skin.</em><br>
+      Care for It with <em>AI.</em>
+    </h1>
+    <p class="ds-hero-sub">
+      Analyze facial skin clarity, texture, and hydration in seconds, track visual changes over time,
+      and get personalized skincare routines—built for everyday clarity and dermatologist guidance.
+    </p>
+
+    <div class="ds-hero-cta">
+      <a href="/scanner/face-scan/" class="btn">
+        Start Free Face Scan
+      </a>
+      <a href="{% url 'scanner:upload' %}" class="btn btn-outline">
+        Upload Skin Photo
+      </a>
+      <a href="/scanner/skin-advisor/" class="btn btn-outline">
+        Skin Advisor &amp; Brands
+      </a>
+    </div>
+
+    <div class="ds-hero-metrics">
+      <div class="ds-metric-pill">
+        <div class="ds-metric-num">10+</div>
+        <div class="ds-metric-lbl">Skin Concerns Screened</div>
+      </div>
+      <div class="ds-metric-pill">
+        <div class="ds-metric-num">18+</div>
+        <div class="ds-metric-lbl">OTC &amp; K-Beauty Brands</div>
+      </div>
+      <div class="ds-metric-pill">
+        <div class="ds-metric-num">7-Day</div>
+        <div class="ds-metric-lbl">AM / PM Routine Plan</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unobstructed Face Area with Only Corner Floating Pills -->
+  <div class="ds-face-float-zone">
+    <div class="ds-float-pill-top">
+      <div class="ds-ring-mini">
+        <svg viewBox="0 0 46 46">
+          <circle cx="23" cy="23" r="18" fill="none" stroke="#ede9fe" stroke-width="5"></circle>
+          <circle cx="23" cy="23" r="18" fill="none" stroke="url(#dsGrad)" stroke-width="5"
+                  stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="11"></circle>
+          <defs>
+            <linearGradient id="dsGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#7c3aed"/>
+              <stop offset="100%" stop-color="#ec4899"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span>90</span>
+      </div>
+      <div>
+        <div style="font-size:0.7rem;font-weight:700;color:#6d28d9;text-transform:uppercase;">Skin Score</div>
+        <div style="font-size:0.86rem;font-weight:800;color:#1e1b2e;">Healthy Glow</div>
+      </div>
+    </div>
+
+    <div class="ds-float-pill-bottom">
+      ✨ AI Mesh &bull; Real-Time Clarity Check
+    </div>
+  </div>
+</section>
+
+<section id="features" class="grid grid-3" style="margin-bottom:2rem;">
+  <div class="card reveal-on-scroll">
+    <div class="ds-feature-icon">📸</div>
+    <h3 class="card-title">Live Face Scan &amp; Radar</h3>
+    <p class="muted" style="font-size:0.92rem;margin-bottom:1rem;">
+      Guided webcam scan with green alignment brackets, circular health rings, and a 5-axis skin radar chart.
+    </p>
+    <a href="/scanner/face-scan/" class="btn btn-sm">Open Face Scan</a>
+  </div>
+
+  <div class="card reveal-on-scroll">
+    <div class="ds-feature-icon">🧴</div>
+    <h3 class="card-title">Multi-Brand Skin Advisor</h3>
+    <p class="muted" style="font-size:0.92rem;margin-bottom:1rem;">
+      Compare Indian Pharmacy, Active Serums &amp; D2C, and K-Beauty picks with ingredient conflict checks.
+    </p>
+    <a href="/scanner/skin-advisor/" class="btn btn-sm btn-outline">Open Skin Advisor</a>
+  </div>
+
+  <div class="card reveal-on-scroll">
+    <div class="ds-feature-icon">🔬</div>
+    <h3 class="card-title">Close-Up Lesion Screening</h3>
+    <p class="muted" style="font-size:0.92rem;margin-bottom:1rem;">
+      Upload or capture a clear close-up photo for AI screening, visual heatmaps, and confidence insights.
+    </p>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <a href="{% url 'scanner:upload' %}" class="btn btn-sm">Upload Photo</a>
+      <a href="{% url 'scanner:live_scan' %}" class="btn btn-sm btn-outline">Live Lesion Cam</a>
+    </div>
+  </div>
+</section>
+
+<section class="grid grid-4" style="margin-bottom:2rem;">
+  <a href="{% url 'scanner:dashboard' %}" class="stat-card" style="text-decoration:none;">
+    <div class="stat-label">Analytics</div>
+    <div style="font-size:1.1rem;font-weight:700;color:#1e1b2e;margin-top:0.35rem;">Skin Dashboard</div>
+    <p class="muted" style="font-size:0.84rem;margin:0.3rem 0 0;">View trends, scan logs &amp; score history.</p>
+  </a>
+
+  <a href="{% url 'scanner:compare' %}" class="stat-card" style="text-decoration:none;">
+    <div class="stat-label">Progress</div>
+    <div style="font-size:1.1rem;font-weight:700;color:#1e1b2e;margin-top:0.35rem;">Before / After Compare</div>
+    <p class="muted" style="font-size:0.84rem;margin:0.3rem 0 0;">Interactive slider &amp; pixel redness shift.</p>
+  </a>
+
+  <a href="{% url 'doctors:search' %}" class="stat-card" style="text-decoration:none;">
+    <div class="stat-label">Consultations</div>
+    <div style="font-size:1.1rem;font-weight:700;color:#1e1b2e;margin-top:0.35rem;">Find Dermatologists</div>
+    <p class="muted" style="font-size:0.84rem;margin:0.3rem 0 0;">GPS search &amp; instant clinic booking.</p>
+  </a>
+
+  <a href="{% url 'scanner:pdf_hub' %}" class="stat-card" style="text-decoration:none;">
+    <div class="stat-label">Reports</div>
+    <div style="font-size:1.1rem;font-weight:700;color:#1e1b2e;margin-top:0.35rem;">PDF Report Hub</div>
+    <p class="muted" style="font-size:0.84rem;margin:0.3rem 0 0;">Download &amp; share clinical summaries.</p>
+  </a>
+</section>
+
+<section class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h3 class="card-title" style="margin-bottom:0.25rem;">Your Skin Health Workspace</h3>
+      <p class="muted" style="margin:0;font-size:0.9rem;">
+        Jump directly to your scan history, appointments, or wellness feedback.
+      </p>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
+      <a href="{% url 'scanner:history' %}" class="btn btn-sm btn-outline">Scan History</a>
+      <a href="{% url 'scanner:recommendations' %}" class="btn btn-sm btn-outline">Care Recommendations</a>
+      <a href="{% url 'appointments:history' %}" class="btn btn-sm btn-outline">Appointments</a>
+      <a href="{% url 'wellness:feedback' %}" class="btn btn-sm btn-outline">Wellness &amp; Feedback</a>
+      {% if user.is_authenticated and user.role == 'DOCTOR' %}
+        <a href="{% url 'doctors:dashboard' %}" class="btn btn-sm">Doctor Portal</a>
+      {% endif %}
+      {% if user.is_authenticated and user.is_staff %}
+        <a href="{% url 'adminpanel:dashboard' %}" class="btn btn-sm">Admin Panel</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

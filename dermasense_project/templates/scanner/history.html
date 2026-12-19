@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Scan History | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">My Scan History</h1>
+    <p class="page-subtitle">Review past skin analyses, download PDF reports, or permanently delete your uploaded images.</p>
+  </div>
+  <div style="display:flex; gap:0.5rem;">
+    <a href="{% url 'scanner:compare' %}" class="btn btn-outline">Compare Scans</a>
+    <a href="{% url 'scanner:upload' %}" class="btn">New Scan</a>
+  </div>
+</div>
+
+<div class="card">
+  {% if scans %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Body Area</th>
+            <th>Predicted Class</th>
+            <th>Confidence</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for scan in scans %}
+            <tr>
+              <td>{{ scan.uploaded_at|date:"M d, Y H:i" }}</td>
+              <td>{{ scan.body_site|default:"-" }}</td>
+              <td>{% if scan.prediction %}{{ scan.prediction.predicted_class }}{% else %}-{% endif %}</td>
+              <td>
+                {% if scan.prediction %}
+                  {{ scan.prediction.confidence_pct }}%
+                  {% if scan.prediction.is_uncertain %}<span class="badge badge-warning">Uncertain</span>{% endif %}
+                {% else %}-{% endif %}
+              </td>
+              <td style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                <a href="{% url 'scanner:results' scan.id %}" class="btn btn-sm btn-outline">Results</a>
+                <a href="{% url 'scanner:gradcam' scan.id %}" class="btn btn-sm btn-outline">Grad-CAM</a>
+                <a href="{% url 'scanner:download_pdf' scan.id %}" class="btn btn-sm btn-secondary">PDF</a>
+                <form method="post" action="{% url 'scanner:delete_scan' scan.id %}" style="margin:0;" onsubmit="return confirm('Permanently delete this scan and its images?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      Your scan history is currently empty. Uploaded scans are stored privately under your account and can be deleted anytime.
+    </div>
+  {% endif %}
+</div>
+
+{% if scans %}
+  <div class="card" style="margin-top: 1.5rem;">
+    <h3 class="card-title">Personal Scan Timeline</h3>
+    <div class="scan-timeline">
+      {% for scan in scans %}
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div>
+            <strong>{{ scan.uploaded_at|date:"M d, Y H:i" }}</strong>
+            &mdash; {% if scan.prediction %}{{ scan.prediction.predicted_class }} ({{ scan.prediction.confidence_pct }}%){% else %}Pending{% endif %}
+            {% if scan.body_site %}<span class="muted"> &middot; {{ scan.body_site }}</span>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

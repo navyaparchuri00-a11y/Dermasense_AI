@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Book Appointment | DermaSense AI{% endblock %}
+
+{% block content %}
+<style>
+  .bk-hours-box {
+    background: linear-gradient(135deg, #f5f3ff, #fdf2f8);
+    border: 1px solid #e9d5ff;
+    border-radius: 16px;
+    padding: 0.9rem 1.05rem;
+    margin-bottom: 1.15rem;
+  }
+  .bk-hours-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #6d28d9;
+    margin-bottom: 0.45rem;
+  }
+  .bk-hours-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .bk-hour-pill {
+    background: #ffffff;
+    border: 1px solid #ddd6fe;
+    border-radius: 999px;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #1e1b2e;
+  }
+  .bk-date-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+  }
+  .bk-date-tab {
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    border: 1px solid #ddd6fe;
+    background: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #4c1d95;
+    cursor: pointer;
+  }
+  .bk-date-tab.active {
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    color: #ffffff;
+    border-color: transparent;
+  }
+  .bk-slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 0.55rem;
+  }
+  .bk-selected-note {
+    margin-top: 0.75rem;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #15803d;
+  }
+</style>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Book Dermatologist Appointment</h1>
+    <p class="page-subtitle">Check the doctor's available hours and pick a specific date &amp; time slot.</p>
+  </div>
+  <a href="{% url 'appointments:history' %}" class="btn btn-outline">Appointment History</a>
+</div>
+
+<div class="card" style="max-width: 820px;">
+  {% if not selected_doctor %}
+    <h3 class="card-title">Choose a Verified Doctor</h3>
+    {% if verified_doctors %}
+      <form method="get">
+        <div class="form-group">
+          <label for="doctorSelect">Verified Dermatologist</label>
+          <select id="doctorSelect" name="doctor" onchange="this.form.submit()">
+            <option value="">-- Select Verified Doctor --</option>
+            {% for doc in verified_doctors %}
+              <option value="{{ doc.id }}">Dr. {{ doc.user.full_name }} &mdash; {{ doc.clinic_name }}, {{ doc.city }} (&#8377;{{ doc.consultation_fee }})</option>
+            {% endfor %}
+          </select>
+        </div>
+      </form>
+    {% else %}
+      <div class="empty-state">
+        <h3 style="margin-top:0;">No Verified Doctors Available Yet</h3>
+        <p>Real appointments require verified doctors with published available slots.</p>
+        <a href="{% url 'doctors:search' %}" class="btn btn-outline">Back to Doctor Search</a>
+      </div>
+    {% endif %}
+  {% else %}
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:1rem;">
+      <div>
+        <h3 class="card-title" style="margin-bottom:0.2rem;">Dr. {{ selected_doctor.user.full_name }}</h3>
+        <p class="muted" style="margin:0;">{{ selected_doctor.clinic_name }}, {{ selected_doctor.city }} &middot; Fee &#8377;{{ selected_doctor.consultation_fee }}</p>
+      </div>
+      <a href="{% url 'appointments:book' %}" class="btn btn-sm btn-outline">Change Doctor</a>
+    </div>
+
+    {% if selected_doctor.availabilities.all %}
+      <div class="bk-hours-box">
+        <div class="bk-hours-title">Doctor Available Hours (From &ndash; To)</div>
+        <div class="bk-hours-pills">
+          {% for av in selected_doctor.availabilities.all %}
+            {% if av.is_active %}
+              <span class="bk-hour-pill">
+                {{ av.available_date|date:"D, M d" }}: {{ av.start_time|time:"g:i A" }} &ndash; {{ av.end_time|time:"g:i A" }} ({{ av.slot_duration_minutes }}m slots)
+              </span>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    {% if available_slots %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="doctor_id" value="{{ selected_doctor.id }}" />
+        <input type="hidden" id="selectedSlotId" name="slot_id" value="{{ preselected_slot_id }}" required />
+
+        {% regroup available_slots by date as date_groups %}
+        <div class="form-group">
+          <label>1. Select Date</label>
+          <div class="bk-date-tabs" id="bkDateTabs">
+            {% for grp in date_groups %}
+              <button type="button" class="bk-date-tab {% if forloop.first %}active{% endif %}" data-date-idx="{{ forloop.counter0 }}">
+                {{ grp.grouper|date:"D, M d, Y" }} ({{ grp.list|length }} slots)
+              </button>
+            {% endfor %}
+          </div>
+
+          <label>2. Select Specific Time Slot</label>
+          {% for grp in date_groups %}
+            <div class="bk-slot-grid bk-date-panel" data-panel-idx="{{ forloop.counter0 }}" style="{% if not forloop.first %}display:none;{% endif %}">
+              {% for slot in grp.list %}
+                <button type="button"
+                        class="btn btn-sm {% if preselected_slot_id == slot.id|stringformat:'s' %}btn-secondary{% else %}btn-outline{% endif %} slot-option-btn"
+                        data-slot-id="{{ slot.id }}"
+                        data-slot-label="{{ slot.date|date:'D, M d, Y' }} · {{ slot.start_time|time:'g:i A' }} – {{ slot.end_time|time:'g:i A' }}">
+                  {{ slot.start_time|time:"g:i A" }} &ndash; {{ slot.end_time|time:"g:i A" }}
+                </button>
+              {% endfor %}
+            </div>
+          {% endfor %}
+
+          <div id="bkSelectedNote" class="bk-selected-note" style="display:none;"></div>
+        </div>
+
+        {% if user_scans %}
+          <div class="form-group">
+            <label for="linkedScan">Attach a Skin Scan (Optional)</label>
+            <select id="linkedScan" name="linked_scan_id">
+              <option value="">-- Do not attach a scan --</option>
+              {% for s in user_scans %}
+                <option value="{{ s.id }}">
+                  Scan #{{ s.id }} ({{ s.uploaded_at|date:"M d, Y" }}) &mdash; {% if s.prediction %}{{ s.prediction.predicted_class }}{% else %}Unanalyzed{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+        {% endif %}
+
+        <div class="form-group">
+          <label for="bookingNotes">Consultation Reason / Notes</label>
+          <textarea id="bookingNotes" name="notes" rows="3" placeholder="Briefly describe your skin concern or duration..."></textarea>
+        </div>
+        <button type="submit" class="btn">Confirm Appointment Booking</button>
+      </form>
+    {% else %}
+      <div class="empty-state">
+        Dr. {{ selected_doctor.user.full_name }} currently has no open slots available.
+      </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/booking.js' %}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const tabs = document.querySelectorAll(".bk-date-tab");
+  const panels = document.querySelectorAll(".bk-date-panel");
+  const slotBtns = document.querySelectorAll(".slot-option-btn");
+  const noteEl = document.getElementById("bkSelectedNote");
+
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const idx = tab.getAttribute("data-date-idx");
+      tabs.forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      panels.forEach((p) => {
+        p.style.display = p.getAttribute("data-panel-idx") === idx ? "grid" : "none";
+      });
+    });
+  });
+
+  slotBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      slotBtns.forEach((b) => { b.classList.remove("btn-secondary"); b.classList.add("btn-outline"); });
+      btn.classList.remove("btn-outline");
+      btn.classList.add("btn-secondary");
+      if (noteEl) {
+        noteEl.textContent = "Selected Slot: " + (btn.getAttribute("data-slot-label") || "");
+        noteEl.style.display = "block";
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

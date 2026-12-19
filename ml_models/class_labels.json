@@ -1,0 +1,27 @@
+{
+  "model_name": "DermaSense_DenseNet121",
+  "classes": [
+    "Acne_Vulgaris",
+    "Actinic_solar_Damage(Actinic_Keratosis)",
+    "Alopecia_Areata",
+    "Basal_Cell_Carcinoma",
+    "Eczema",
+    "Malignant_Melanoma",
+    "Psoriasis",
+    "Rosacea",
+    "Seborrheic_Keratosis",
+    "Tinea_Corporis"
+  ],
+  "num_classes": 10,
+  "input_size": [
+    224,
+    224
+  ],
+  "color_space": "RGB",
+  "preprocessing": "imagenet_std",
+  "normalization": "(pixel_float32 / 255.0 - imagenet_mean) / imagenet_std",
+  "last_conv_layer": "relu",
+  "confidence_threshold": 0.6,
+  "ood_similarity_threshold": 0.673,
+  "tta_enabled": true
+}

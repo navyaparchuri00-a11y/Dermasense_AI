@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Appointment History | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">My Appointment History</h1>
+    <p class="page-subtitle">Track unique appointment IDs, confirmation status, cancellations, and reschedule requests.</p>
+  </div>
+  <a href="{% url 'doctors:search' %}" class="btn">Book New Appointment</a>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  {% if appointments %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Appointment ID</th>
+            <th>Doctor &amp; Clinic</th>
+            <th>Date &amp; Time</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for appt in appointments %}
+            <tr>
+              <td><code>{{ appt.appointment_code }}</code></td>
+              <td>
+                <strong>Dr. {{ appt.doctor.user.full_name }}</strong><br />
+                <small class="muted">{{ appt.doctor.clinic_name }}, {{ appt.doctor.city }}</small>
+              </td>
+              <td>{{ appt.slot.date|date:"M d, Y" }} &middot; {{ appt.slot.start_time|time:"H:i" }}</td>
+              <td>
+                <span class="badge {% if appt.status == 'CONFIRMED' or appt.status == 'COMPLETED' %}badge-success{% elif appt.status == 'REJECTED' or appt.status == 'CANCELLED' %}badge-danger{% else %}badge-warning{% endif %}">
+                  {{ appt.get_status_display }}
+                </span>
+                {% if appt.doctor_notes %}
+                  <br /><small class="muted">Doctor note: {{ appt.doctor_notes }}</small>
+                {% endif %}
+              </td>
+              <td>
+                {% if appt.status == 'PENDING' or appt.status == 'CONFIRMED' %}
+                  <div style="display:flex; flex-direction:column; gap:0.4rem;">
+                    <form method="post" action="{% url 'appointments:reschedule' appt.id %}" style="display:flex; gap:0.3rem;">
+                      {% csrf_token %}
+                      <input type="text" name="reschedule_note" placeholder="Preferred new time..." style="padding:0.3rem 0.5rem; font-size:0.82rem;" />
+                      <button type="submit" class="btn btn-sm btn-outline">Reschedule</button>
+                    </form>
+                    <form method="post" action="{% url 'appointments:cancel' appt.id %}" style="margin:0;" onsubmit="return confirm('Cancel appointment {{ appt.appointment_code }}?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
+                    </form>
+                  </div>
+                {% else %}
+                  <span class="muted">-</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      You have no appointments yet. Search verified dermatologists to book a real consultation.
+    </div>
+  {% endif %}
+</div>
+
+{% if notifications %}
+  <div class="card">
+    <h3 class="card-title">Recent Notifications</h3>
+    <ul style="margin:0; padding-left:1.2rem;">
+      {% for n in notifications %}
+        <li style="margin-bottom:0.4rem;">
+          <strong>[{{ n.get_channel_display }}] {{ n.title }}:</strong> {{ n.message }}
+          <small class="muted">({{ n.sent_at|date:"M d, H:i" }})</small>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+{% endblock %}

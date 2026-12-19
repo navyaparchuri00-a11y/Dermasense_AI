@@ -1,0 +1,9 @@
+Hello {{ user.full_name }},
+
+Welcome to DermaSense AI! Please verify your email address ({{ user.email }}) by clicking the link below:
+
+{{ verify_url }}
+
+Once verified, you can sign in to access skin image scanning, Grad-CAM insights, and verified dermatologist appointments.
+
+If you did not create this account, please ignore this email.

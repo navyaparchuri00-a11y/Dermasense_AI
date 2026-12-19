@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}About &amp; Medical Safety | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">About DermaSense AI</h1>
+    <p class="page-subtitle">Architecture, supported scope, explainability, and medical safety commitments.</p>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 1.5rem;">
+  <div class="card">
+    <h3 class="card-title">Project Mission</h3>
+    <p>
+      {{ platform_info.about_mission }}
+    </p>
+    <p class="muted">
+      All skin-image processing uses OpenCV and a DenseNet121 Convolutional Neural Network saved in <code>.keras</code> format
+      with 4-view Test-Time Augmentation (TTA) and Top-5 out-of-scope similarity checking, paired with Django + SQLite on the backend.
+    </p>
+  </div>
+  <div class="card">
+    <h3 class="card-title">Supported Skin Conditions (10 Trained Classes)</h3>
+    <ul style="margin:0; padding-left:1.2rem; columns:2;">
+      <li>Acne Vulgaris</li>
+      <li>Actinic Keratosis</li>
+      <li>Alopecia Areata</li>
+      <li>Basal Cell Carcinoma</li>
+      <li>Eczema</li>
+      <li>Malignant Melanoma</li>
+      <li>Psoriasis</li>
+      <li>Rosacea</li>
+      <li>Seborrheic Keratosis</li>
+      <li>Tinea Corporis</li>
+    </ul>
+  </div>
+</div>
+
+<div class="alert alert-warning">
+  <strong>Important Limitations &amp; Disclaimer:</strong>
+  DermaSense AI is strictly an educational and research prototype. Confidence scores do not represent clinical certainty,
+  and the system never prescribes medications or diagnoses conditions absent from the 10-class training dataset.
+</div>
+{% endblock %}

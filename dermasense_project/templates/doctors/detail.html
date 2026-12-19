@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Doctor Profile | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dermatologist Profile</h1>
+    <p class="page-subtitle">Verified credentials, clinic address, consultation fee, and real available slots.</p>
+  </div>
+  <a href="{% url 'doctors:search' %}" class="btn btn-outline">Back to Search</a>
+</div>
+
+{% if doctor %}
+  <div class="grid grid-2">
+    <div class="card">
+      <span class="badge badge-success">Admin Verified</span>
+      <h2 style="margin-top:0.5rem;">Dr. {{ doctor.user.full_name }}</h2>
+      <p class="muted">{{ doctor.specialization }} &middot; {{ doctor.qualifications }} &middot; {{ doctor.experience_years }} years experience</p>
+      <p><strong>Medical License:</strong> <code>{{ doctor.medical_license_number }}</code></p>
+      <p><strong>Clinic:</strong> {{ doctor.clinic_name }}</p>
+      <p><strong>Address:</strong> {{ doctor.clinic_address }}, {{ doctor.city }} {{ doctor.pincode }}</p>
+      <p><strong>Consultation Fee:</strong> &#8377;{{ doctor.consultation_fee }}</p>
+      {% if doctor.bio %}<p class="muted">{{ doctor.bio }}</p>{% endif %}
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:1rem;">
+        <a href="{% url 'appointments:book' %}?doctor={{ doctor.id }}" class="btn">Book Appointment</a>
+        {% if doctor.clinic_phone %}
+          <a href="tel:{{ doctor.clinic_phone }}" class="btn btn-outline">Call Clinic</a>
+        {% endif %}
+        <a href="https://www.google.com/maps/search/?api=1&query={{ doctor.clinic_address|urlencode }}%20{{ doctor.city|urlencode }}" target="_blank" rel="noopener" class="btn btn-outline">Map Directions</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Published Available Slots</h3>
+      {% if available_slots %}
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          {% for slot in available_slots %}
+            <a href="{% url 'appointments:book' %}?doctor={{ doctor.id }}&slot={{ slot.id }}" class="btn btn-sm btn-outline">
+              {{ slot.date|date:"M d" }} &middot; {{ slot.start_time|time:"H:i" }}
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">No open time slots published right now.</div>
+      {% endif %}
+    </div>
+  </div>
+{% else %}
+  <div class="card">
+    <div class="empty-state">
+      <h3 style="margin-top:0;">Select a Verified Doctor</h3>
+      <p>Doctor details, clinic map links, and live available time slots populate here from verified database records.</p>
+      <a href="{% url 'doctors:search' %}" class="btn btn-outline">Search Verified Doctors</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

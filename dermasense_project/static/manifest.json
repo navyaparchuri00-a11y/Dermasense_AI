@@ -1,0 +1,16 @@
+{
+  "name": "DermaSense AI",
+  "short_name": "DermaSense",
+  "description": "Intelligent, Explainable and Personalized Skin Health Analysis Platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f8fa",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/static/images/app-icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

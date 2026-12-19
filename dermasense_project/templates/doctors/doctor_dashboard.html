@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Doctor Portal | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Doctor Portal</h1>
+    <p class="page-subtitle">Manage credentials, verification status, clinic availability slots, and appointments.</p>
+  </div>
+  {% if doctor_profile %}
+    <span class="badge {% if doctor_profile.is_verified %}badge-success{% elif doctor_profile.verification_status == 'REJECTED' %}badge-danger{% else %}badge-warning{% endif %}">
+      {{ doctor_profile.get_verification_status_display }}
+    </span>
+  {% else %}
+    <span class="badge badge-warning">Profile Incomplete</span>
+  {% endif %}
+</div>
+
+{% if doctor_profile and doctor_profile.verification_status == 'REJECTED' and doctor_profile.rejection_reason %}
+  <div class="alert alert-danger">
+    <strong>Verification Rejected:</strong> {{ doctor_profile.rejection_reason }}
+  </div>
+{% endif %}
+
+<div class="grid grid-3" style="margin-bottom: 1.5rem;">
+  <div class="stat-card">
+    <div class="stat-label">Pending Requests</div>
+    <div class="stat-value">{{ pending_count|default:0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Confirmed Appointments</div>
+    <div class="stat-value">{{ confirmed_count|default:0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Open Published Slots</div>
+    <div class="stat-value">{{ open_slots_count|default:0 }}</div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 1.5rem;">
+  <div class="card">
+    <h3 class="card-title">Professional &amp; Clinic Profile</h3>
+    <form method="post">
+      {% csrf_token %}
+      {{ profile_form.non_field_errors }}
+      {% for field in profile_form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button type="submit" class="btn">Save Clinic Profile</button>
+        <button type="button" id="fillClinicGpsBtn" class="btn btn-outline btn-sm">Use Current Clinic GPS</button>
+        <button type="button" id="lookupClinicGpsBtn" class="btn btn-outline btn-sm">Find GPS from Clinic City</button>
+      </div>
+    </form>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom: 1.25rem;">
+      <h3 class="card-title">Credential Submission</h3>
+      <form method="post" action="{% url 'doctors:upload_doc' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% for field in doc_form %}
+          <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-secondary btn-sm">Upload Credential</button>
+      </form>
+
+      {% if docs %}
+        <ul style="margin-top:1rem; padding-left:1.1rem;">
+          {% for d in docs %}
+            <li>
+              <strong>{{ d.get_doc_type_display }}</strong> &mdash;
+              <a href="{% url 'doctors:protected_doc' d.id %}" target="_blank">View Document</a>
+              <small class="muted">({{ d.uploaded_at|date:"M d, Y" }})</small>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Publish Available Dates &amp; Time Slots</h3>
+      <form method="post" action="{% url 'doctors:create_availability' %}">
+        {% csrf_token %}
+        <div class="grid grid-2">
+          {% for field in avail_form %}
+            <div class="form-group">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-sm">Generate Consultation Slots</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  <h3 class="card-title">Published Time Slots</h3>
+  {% if slots %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Time</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for slot in slots %}
+            <tr>
+              <td>{{ slot.date|date:"M d, Y" }}</td>
+              <td>{{ slot.start_time|time:"H:i" }} &ndash; {{ slot.end_time|time:"H:i" }}</td>
+              <td>
+                {% if slot.is_booked %}
+                  <span class="badge badge-info">Booked</span>
+                {% elif slot.is_blocked %}
+                  <span class="badge badge-warning">Blocked</span>
+                {% else %}
+                  <span class="badge badge-success">Open</span>
+                {% endif %}
+              </td>
+              <td style="display:flex; gap:0.4rem;">
+                {% if not slot.is_booked %}
+                  <form method="post" action="{% url 'doctors:toggle_slot' slot.id %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline">{% if slot.is_blocked %}Unblock{% else %}Block{% endif %}</button>
+                  </form>
+                  <form method="post" action="{% url 'doctors:delete_slot' slot.id %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                  </form>
+                {% else %}
+                  <span class="muted">Locked</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No consultation slots generated yet. Use the form above to add available dates and times.</div>
+  {% endif %}
+</div>
+
+<div class="card" id="appointmentsSection">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem; margin-bottom:0.8rem;">
+    <h3 class="card-title" style="margin:0;">Patient Appointment Requests &amp; Schedule</h3>
+    <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+      <a href="?tab=all#appointmentsSection" class="btn btn-sm {% if appt_tab == 'all' or not appt_tab %}btn-secondary{% else %}btn-outline{% endif %}">All</a>
+      <a href="?tab=requests#appointmentsSection" class="btn btn-sm {% if appt_tab == 'requests' %}btn-secondary{% else %}btn-outline{% endif %}">Requests ({{ pending_count|default:0 }})</a>
+      <a href="?tab=confirmed#appointmentsSection" class="btn btn-sm {% if appt_tab == 'confirmed' %}btn-secondary{% else %}btn-outline{% endif %}">Confirmed ({{ confirmed_count|default:0 }})</a>
+      <a href="?tab=history#appointmentsSection" class="btn btn-sm {% if appt_tab == 'history' %}btn-secondary{% else %}btn-outline{% endif %}">History</a>
+    </div>
+  </div>
+  {% if appointments %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Booking ID</th>
+            <th>Patient</th>
+            <th>Slot</th>
+            <th>Linked Scan / Notes</th>
+            <th>Status</th>
+            <th>Manage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for appt in appointments %}
+            <tr>
+              <td><code>{{ appt.appointment_code }}</code></td>
+              <td>{{ appt.patient.full_name }}<br /><small class="muted">{{ appt.patient.email }}</small></td>
+              <td>{{ appt.slot.date|date:"M d, Y" }} &middot; {{ appt.slot.start_time|time:"H:i" }}</td>
+              <td>
+                {% if appt.linked_scan %}
+                  <a href="{% url 'scanner:results' appt.linked_scan.id %}">Scan #{{ appt.linked_scan.id }}</a><br />
+                {% endif %}
+                <small class="muted">{{ appt.patient_notes|default:"-" }}</small>
+                {% if appt.reschedule_requested_note %}
+                  <br /><small style="color:var(--warning);">Reschedule note: {{ appt.reschedule_requested_note }}</small>
+                {% endif %}
+              </td>
+              <td><span class="badge badge-info">{{ appt.get_status_display }}</span></td>
+              <td>
+                {% if appt.status == 'PENDING' or appt.status == 'RESCHEDULE_REQUESTED' or appt.status == 'CONFIRMED' %}
+                  <form method="post" action="{% url 'appointments:doctor_action' appt.id %}" style="display:flex; flex-direction:column; gap:0.35rem;">
+                    {% csrf_token %}
+                    <input type="text" name="doctor_notes" placeholder="Optional note for patient..." style="padding:0.3rem 0.5rem; font-size:0.82rem;" />
+                    <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                      {% if appt.status == 'PENDING' or appt.status == 'RESCHEDULE_REQUESTED' %}
+                        <button type="submit" name="action" value="confirm" class="btn btn-sm">Accept</button>
+                      {% endif %}
+                      {% if appt.status == 'CONFIRMED' %}
+                        <button type="submit" name="action" value="complete" class="btn btn-sm btn-secondary">Complete</button>
+                      {% endif %}
+                      <button type="submit" name="action" value="reject" class="btn btn-sm btn-danger">Reject</button>
+                    </div>
+                  </form>
+                {% else %}
+                  <span class="muted">Closed</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No patient appointment requests yet.</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/gps_locator.js' %}?v=6"></script>
+{% endblock %}

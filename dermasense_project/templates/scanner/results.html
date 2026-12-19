@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Prediction Results | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">AI Prediction Results</h1>
+    <p class="page-subtitle">Educational CNN output with OpenCV quality checks, confidence warning, and differential scores.</p>
+  </div>
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+    <a href="{% url 'scanner:upload' %}" class="btn btn-outline">New Scan</a>
+    {% if scan %}
+      {% if not is_full_face_portrait %}
+        <a href="{% url 'scanner:gradcam' scan.id %}" class="btn">Grad-CAM Explanation</a>
+        <a href="{% url 'scanner:recommendations_for_scan' scan.id %}" class="btn btn-secondary">Educational Recommendations</a>
+        <a href="{% url 'scanner:download_pdf' scan.id %}" class="btn btn-outline">Download PDF Report</a>
+      {% endif %}
+    {% else %}
+      <a href="{% url 'scanner:gradcam_preview' %}" class="btn">Grad-CAM Explanation</a>
+      <a href="{% url 'scanner:recommendations' %}" class="btn btn-secondary">Educational Recommendations</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if scan and scan.prediction %}
+  {% if is_full_face_portrait %}
+    <div class="alert alert-warning" style="margin-bottom: 1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+      <div style="flex:1 1 320px;">
+        <strong>Full-Face Portrait Detected (Out-of-Scope for Close-Up Lesion CNN):</strong>
+        The 10-class DenseNet121 model is trained on <strong>close-up skin patches</strong> (without hair, eyes, or background). Full-face portraits often trigger false matches like <em>Alopecia Areata</em> near the hairline, so no disease result is shown for this image.
+        <br />
+        <small>For full-face acne marks, dark spots &amp; OTC cream/gel suggestions, use <strong>Face Scan</strong>; for lesion CNN screening, crop closely to just the skin area.</small>
+      </div>
+      <a href="{% url 'scanner:face_scan' %}" class="btn" style="white-space:nowrap;">Open Face Scan</a>
+    </div>
+  {% endif %}
+
+  <div class="grid grid-2" style="margin-bottom: 1.5rem;">
+    <div class="card">
+      <h3 class="card-title">Analyzed Skin Image</h3>
+      <div class="preview-box" style="margin-bottom: 1rem;">
+        <img src="{% url 'scanner:protected_image' scan.id 'original' %}" alt="Scanned skin image" />
+      </div>
+      <p class="muted" style="margin:0; font-size:0.88rem;">
+        <strong>Source:</strong> {{ scan.get_source_display }}
+        {% if scan.body_site %} &middot; <strong>Body Site:</strong> {{ scan.body_site }}{% endif %}
+        <br />
+        <strong>OpenCV Quality:</strong> Sharpness {{ scan.blur_score }} &middot; Brightness {{ scan.brightness_score }}
+      </p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">CNN Model Output</h3>
+
+      {% if is_full_face_portrait %}
+        <div class="alert alert-warning" style="margin-top:0.5rem;">
+          <strong>Inconclusive result.</strong>
+          This is a full-face photo, which this lesion model cannot analyze reliably.
+          Retake a sharp close-up (10-15 cm) of only the affected patch, or use Face Scan.
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem;">
+          <a href="{% url 'scanner:upload' %}" class="btn btn-sm">Retake / Upload Again</a>
+          <a href="{% url 'scanner:face_scan' %}" class="btn btn-sm btn-outline">Open Face Scan</a>
+        </div>
+      {% else %}
+        {% if not show_prediction %}
+          <div class="alert alert-warning" style="margin-top:0.35rem; margin-bottom:0.85rem;">
+            <strong>Low-Confidence Screening Notice:</strong> The model is less certain (blur, lighting, or background clutter). Retake in bright light focusing only on the skin patch for higher accuracy.
+          </div>
+        {% endif %}
+
+        <p style="font-size:1.1rem; margin-bottom:0.4rem;">
+          <strong>{% if show_prediction %}Top Match:{% else %}Closest Visual Pattern:{% endif %}</strong> {{ predicted_display }}
+        </p>
+        <p style="margin-top:0;">
+          <strong>Model confidence:</strong> {{ scan.prediction.confidence_pct }}%
+          <span class="badge badge-info" style="margin-left:0.4rem;">Screening aid, not a diagnosis</span>
+        </p>
+
+        <div class="meter">
+          <div class="meter-fill" style="width: {{ scan.prediction.confidence_pct }}%;"></div>
+        </div>
+
+        <p style="margin-top:1rem;">{{ scan.prediction.gradcam_explanation }}</p>
+
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem;">
+          <a href="{% url 'scanner:recommendations_for_scan' scan.id %}" class="btn btn-sm btn-secondary">View Care Recommendations</a>
+          <a href="{% url 'scanner:live_scan' %}" class="btn btn-sm btn-outline">Retake Live Scan</a>
+        </div>
+      {% endif %}
+
+      <div class="alert alert-info" style="margin-top:1rem; margin-bottom:0;">
+        <strong>Medical Safety Notice:</strong> This result is an educational AI probability across 10 trained skin conditions—not a medical diagnosis.
+      </div>
+    </div>
+  </div>
+
+  {% if not is_full_face_portrait and top_probabilities %}
+    <div class="card">
+      <h3 class="card-title">Top 5 Class Probabilities</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Supported Skin Class</th>
+              <th>Relative Probability</th>
+              <th style="width:45%;">Visual Bar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in top_probabilities %}
+              <tr>
+                <td>{{ item.name }}</td>
+                <td>{{ item.pct }}%</td>
+                <td>
+                  <div class="meter" style="margin:0;">
+                    <div class="meter-fill" style="width: {{ item.pct }}%;"></div>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if skin_metrics %}
+    <div class="card" style="margin-top: 1.5rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+        <h3 class="card-title" style="margin:0;">OpenCV Skin Image Analysis Telemetry</h3>
+        <span class="badge badge-info">Visual Feature Metrics (Educational Only)</span>
+      </div>
+      <div class="grid grid-3" style="gap:1rem;">
+        <div>
+          <p style="margin:0 0 0.25rem;"><strong>Resolution:</strong> {{ skin_metrics.resolution }}</p>
+          <p style="margin:0 0 0.25rem;"><strong>Focus Sharpness:</strong> {{ skin_metrics.sharpness_score }} <small class="muted">({{ skin_metrics.sharpness_label }})</small></p>
+          <p style="margin:0;"><strong>Illumination:</strong> {{ skin_metrics.brightness_score }} <small class="muted">({{ skin_metrics.lighting_label }})</small></p>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:0.88rem;">
+            <span><strong>Redness / Erythema Index</strong></span>
+            <span>{{ skin_metrics.redness_index }}%</span>
+          </div>
+          <div class="meter" style="margin:0.35rem 0 0.75rem;"><div class="meter-fill" style="width: {{ skin_metrics.redness_index }}%; background: linear-gradient(90deg, #f59e0b, #ef4444);"></div></div>
+          <div style="display:flex; justify-content:space-between; font-size:0.88rem;">
+            <span><strong>Pigment &amp; Texture Contrast</strong></span>
+            <span>{{ skin_metrics.pigment_contrast }}%</span>
+          </div>
+          <div class="meter" style="margin:0.35rem 0 0;"><div class="meter-fill" style="width: {{ skin_metrics.pigment_contrast }}%;"></div></div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:0.88rem;">
+            <span><strong>Tonal Saturation</strong></span>
+            <span>{{ skin_metrics.color_richness }}%</span>
+          </div>
+          <div class="meter" style="margin:0.35rem 0 0.75rem;"><div class="meter-fill" style="width: {{ skin_metrics.color_richness }}%;"></div></div>
+          <a href="{% url 'doctors:search' %}" class="btn btn-sm btn-secondary" style="width:100%;">Find Nearby GPS Doctors</a>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% else %}
+  <div class="card">
+    <div class="empty-state">
+      <h3 style="margin-top:0;">No Scan Selected Yet</h3>
+      <p>Upload or capture a skin image to run OpenCV quality checks and `.keras` CNN analysis.</p>
+      <a href="{% url 'scanner:upload' %}" class="btn">Upload Skin Image</a>
+      <a href="{% url 'scanner:live_scan' %}" class="btn btn-outline" style="margin-left:0.5rem;">Use Live Camera</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

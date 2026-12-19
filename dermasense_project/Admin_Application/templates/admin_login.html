@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Admin Login | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 460px; margin: 0 auto;">
+  <h2 style="margin-top:0;">Admin Portal Sign In</h2>
+  <p class="muted">Restricted to authorized DermaSense AI administrators.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn" style="width:100%;">Sign In as Admin</button>
+  </form>
+</div>
+{% endblock %}

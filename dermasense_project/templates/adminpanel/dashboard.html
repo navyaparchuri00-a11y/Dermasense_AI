@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Admin Control Dashboard</h1>
+    <p class="page-subtitle">Verify doctor credentials, monitor appointments, manage users, and handle complaints.</p>
+  </div>
+  <a href="/admin/" class="btn btn-outline">Django Admin Panel</a>
+</div>
+
+<div class="grid grid-4" style="margin-bottom: 1.5rem;">
+  <div class="stat-card">
+    <div class="stat-label">Registered Users</div>
+    <div class="stat-value">{{ total_users|default:0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Pending Doctor Verifications</div>
+    <div class="stat-value">{{ pending_doctors|default:0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Appointments</div>
+    <div class="stat-value">{{ total_appointments|default:0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Open Complaints</div>
+    <div class="stat-value">{{ open_complaints|default:0 }}</div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3 class="card-title">Doctor Credential Verification Queue</h3>
+    <div class="empty-state">
+      Pending doctor license reviews &amp; approval actions connect in <strong>Phase 11</strong>.
+    </div>
+  </div>
+  <div class="card">
+    <h3 class="card-title">Complaints &amp; Platform Monitoring</h3>
+    <div class="empty-state">
+      User complaints and appointment audit monitoring connect in <strong>Phases 11&ndash;13</strong>.
+    </div>
+  </div>
+</div>
+{% endblock %}

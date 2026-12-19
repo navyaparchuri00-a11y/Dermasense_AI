@@ -1,0 +1,6 @@
+# Compatible Python 3.10 Django packages for DermaSense AI
+# ML packages (tensorflow==2.15.0, opencv-python==4.9.0.80, numpy==1.26.4, pillow==10.3.0)
+# are installed from ml_training/requirements_ml.txt in the shared .venv.
+Django==4.2.16
+python-dotenv==1.0.1
+reportlab==4.1.0

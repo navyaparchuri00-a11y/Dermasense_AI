@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Manage Appointments | Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Manage Appointments</h1>
+    <p class="page-subtitle">Monitor and moderate real patient-doctor bookings across the platform.</p>
+  </div>
+  <a href="{% url 'admin_app:admin_dashboard' %}" class="btn btn-outline">Back to Admin Dashboard</a>
+</div>
+
+<div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
+  <a href="{% url 'admin_app:manage_appointments' %}" class="btn btn-sm {% if status_filter == 'ALL' %}btn-secondary{% else %}btn-outline{% endif %}">All</a>
+  {% for code, label in status_choices %}
+    <a href="?status={{ code }}" class="btn btn-sm {% if status_filter == code %}btn-secondary{% else %}btn-outline{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  {% if appointments %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Appointment ID</th><th>Patient</th><th>Doctor</th><th>Date &amp; Time</th><th>Status</th><th>Admin Action</th></tr>
+        </thead>
+        <tbody>
+          {% for appt in appointments %}
+            <tr>
+              <td><code>{{ appt.appointment_code }}</code></td>
+              <td>{{ appt.patient.full_name }}</td>
+              <td>Dr. {{ appt.doctor.user.full_name }}</td>
+              <td>{{ appt.slot.date|date:"M d, Y" }} {{ appt.slot.start_time|time:"H:i" }}</td>
+              <td><span class="badge badge-info">{{ appt.get_status_display }}</span></td>
+              <td>
+                {% if appt.status == 'CONFIRMED' or appt.status == 'PENDING' or appt.status == 'RESCHEDULE_REQUESTED' %}
+                  <form method="post" action="{% url 'admin_app:update_appointment' appt.id %}" style="display:flex; gap:0.35rem; margin:0;">
+                    {% csrf_token %}
+                    {% if appt.status == 'CONFIRMED' %}
+                      <button type="submit" name="decision" value="complete" class="btn btn-sm btn-secondary">Mark Completed</button>
+                    {% endif %}
+                    <button type="submit" name="decision" value="cancel" class="btn btn-sm btn-danger">Cancel &amp; Free Slot</button>
+                  </form>
+                {% else %}
+                  <span class="muted">Closed</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No appointments match this filter.</div>
+  {% endif %}
+</div>
+{% endblock %}

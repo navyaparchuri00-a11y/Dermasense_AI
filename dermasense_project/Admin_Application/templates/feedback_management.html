@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Feedback Management | Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">User Feedback Management</h1>
+    <p class="page-subtitle">Review user ratings and platform comments.</p>
+  </div>
+  <a href="{% url 'admin_app:admin_dashboard' %}" class="btn btn-outline">Back to Admin Dashboard</a>
+</div>
+
+<div class="card">
+  {% if feedback_list %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>User</th><th>Rating</th><th>Comments</th><th>Submitted</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for fb in feedback_list %}
+            <tr>
+              <td>{{ fb.name }}<br /><small class="muted">{{ fb.email }}</small></td>
+              <td><span class="badge badge-info">{{ fb.rating }} / 5</span></td>
+              <td>{{ fb.comments }}</td>
+              <td>{{ fb.created_at|date:"M d, Y" }}</td>
+              <td>
+                {% if fb.is_reviewed %}
+                  <span class="badge badge-success">Reviewed</span>
+                {% else %}
+                  <form method="post" action="{% url 'admin_app:mark_feedback_reviewed' fb.id %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm">Mark Reviewed</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No user feedback submitted yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

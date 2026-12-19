@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Contact &amp; Complaints | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Contact &amp; Support</h1>
+    <p class="page-subtitle">Reach the platform team or submit an appointment/service complaint for admin review.</p>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 1.5rem;">
+  <div class="card">
+    <h3 class="card-title">Submit Inquiry or Complaint</h3>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="contactName">Your Name</label>
+        <input type="text" id="contactName" name="name" value="{% if user.is_authenticated %}{{ user.full_name }}{% endif %}" placeholder="Full Name" required />
+      </div>
+      <div class="form-group">
+        <label for="contactEmail">Email Address</label>
+        <input type="email" id="contactEmail" name="email" value="{% if user.is_authenticated %}{{ user.email }}{% endif %}" placeholder="you@example.com" required />
+      </div>
+      <div class="form-group">
+        <label for="contactCategory">Category</label>
+        <select id="contactCategory" name="category">
+          {% for val, label in categories %}
+            <option value="{{ val }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% if user_appointments %}
+        <div class="form-group">
+          <label for="contactAppt">Related Appointment (Optional)</label>
+          <select id="contactAppt" name="appointment_id">
+            <option value="">-- None --</option>
+            {% for appt in user_appointments %}
+              <option value="{{ appt.id }}">{{ appt.appointment_code }} &mdash; Dr. {{ appt.doctor.user.full_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      {% endif %}
+      <div class="form-group">
+        <label for="contactSubject">Subject (Optional)</label>
+        <input type="text" id="contactSubject" name="subject" placeholder="Short summary" />
+      </div>
+      <div class="form-group">
+        <label for="contactMessage">Message</label>
+        <textarea id="contactMessage" name="message" rows="4" placeholder="Describe your question or issue..." required></textarea>
+      </div>
+      <button type="submit" class="btn">Submit Ticket</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Support Information</h3>
+    <p><strong>Support Email:</strong> {{ platform_info.support_email }}</p>
+    <p><strong>Helpline Phone:</strong> {{ platform_info.support_phone }}</p>
+    <p><strong>Hours:</strong> {{ platform_info.support_hours }}</p>
+    <p class="muted">
+      Have general usability suggestions? Share a quick rating on the <a href="{% url 'wellness:feedback' %}">Platform Feedback</a> page.
+    </p>
+    <p class="muted">
+      All submitted tickets are saved directly to SQLite and routed to the Admin Dashboard for review and response.
+    </p>
+    <div class="alert alert-info" style="margin-top:1rem;">
+      For urgent skin bleeding, rapid lesion changes, severe allergic reactions, or infection, please visit the nearest hospital or dermatologist immediately.
+    </div>
+  </div>
+</div>
+
+{% if user.is_authenticated %}
+  <div class="card">
+    <h3 class="card-title">My Submitted Tickets</h3>
+    {% if my_complaints %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Ticket</th><th>Category</th><th>Message</th><th>Status</th><th>Admin Response</th></tr>
+          </thead>
+          <tbody>
+            {% for c in my_complaints %}
+              <tr>
+                <td>#{{ c.id }}</td>
+                <td>{{ c.get_category_display }}</td>
+                <td>{{ c.message|truncatewords:18 }}</td>
+                <td><span class="badge {% if c.status == 'RESOLVED' %}badge-success{% else %}badge-warning{% endif %}">{{ c.get_status_display }}</span></td>
+                <td>{{ c.admin_response|default:"Awaiting review" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">You have not submitted any support tickets yet.</div>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

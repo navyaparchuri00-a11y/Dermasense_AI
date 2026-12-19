@@ -1,0 +1,575 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Face Scan & Skincare Suggestions — DermaSense AI{% endblock %}
+
+{% block content %}
+<style>
+  .fs-wrap {
+    max-width: 1160px;
+    margin: 0.5rem auto 2.5rem;
+  }
+
+  .fs-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 1.35rem;
+    align-items: start;
+  }
+
+  .fs-card {
+    background: var(--surface);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--glass-border);
+    border-radius: 22px;
+    padding: 1.35rem;
+    box-shadow: var(--shadow);
+  }
+
+  .fs-prep-hero {
+    background:
+      linear-gradient(90deg, rgba(251, 248, 255, 0.99) 0%, rgba(253, 242, 248, 0.96) 49%, rgba(255, 255, 255, 0.0) 64%),
+      url("{% static 'images/prep-skin.png' %}") right 25% / 58% auto no-repeat,
+      #fbf8ff;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 24px;
+    padding: 1.5rem 1.65rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1.35rem;
+  }
+
+  .fs-prep-header {
+    margin-bottom: 0.95rem;
+  }
+
+  .fs-prep-header h2 {
+    margin: 0 0 0.2rem;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #1e1b2e;
+  }
+
+  .fs-prep-header p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #5b5675;
+  }
+
+  .fs-prep-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+  }
+
+  .fs-prep-item {
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 16px;
+    padding: 0.85rem 0.95rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .fs-prep-icon {
+    font-size: 1.2rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .fs-prep-item strong {
+    display: block;
+    font-size: 0.85rem;
+    color: #1e1b2e;
+    margin-bottom: 0.15rem;
+  }
+
+  .fs-prep-item span {
+    font-size: 0.76rem;
+    color: #5b5675;
+    line-height: 1.35;
+    display: block;
+  }
+
+  .fs-stage {
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #141221;
+    aspect-ratio: 4 / 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.95rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
+  .fs-stage video,
+  .fs-stage img,
+  .fs-stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  #capturedPreview {
+    display: none;
+    z-index: 2;
+  }
+
+  #faceOverlayCanvas {
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .fs-status-pill {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 4;
+    padding: 0.32rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: rgba(15, 23, 42, 0.78);
+    color: #f8fafc;
+    backdrop-filter: blur(8px);
+  }
+
+  .fs-status-pill.ready {
+    background: rgba(21, 128, 61, 0.88);
+    color: #ffffff;
+  }
+
+  .fs-status-pill.warn {
+    background: rgba(180, 83, 9, 0.9);
+    color: #ffffff;
+  }
+
+  .fs-cam-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .fs-rings-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0.95rem 0 1.1rem;
+  }
+
+  .fs-ring-card {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(226, 219, 243, 0.9);
+    border-radius: 16px;
+    padding: 0.75rem 0.55rem;
+    text-align: center;
+  }
+
+  .fs-ring-svg-wrap {
+    position: relative;
+    width: 62px;
+    height: 62px;
+    margin: 0 auto 0.35rem;
+  }
+
+  .fs-ring-svg-wrap svg {
+    width: 62px;
+    height: 62px;
+    transform: rotate(-90deg);
+  }
+
+  .fs-ring-num {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #1e1b2e;
+  }
+
+  .fs-ring-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #1e1b2e;
+  }
+
+  .fs-ring-sub {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #6d28d9;
+  }
+
+  .fs-metrics-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  .fs-metric-box {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .fs-metric-box small {
+    display: block;
+    font-size: 0.73rem;
+    color: var(--text-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .fs-metric-box strong {
+    font-size: 0.96rem;
+    color: #1e1b2e;
+  }
+
+  .fs-radar-wrap {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(226, 219, 243, 0.9);
+    border-radius: 18px;
+    padding: 0.9rem;
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+
+  .fs-radar-wrap svg {
+    max-width: 240px;
+    width: 100%;
+    height: auto;
+  }
+
+  .fs-survey-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .fs-style-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0.85rem 0;
+  }
+
+  .fs-style-tab {
+    padding: 0.42rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid #ddd6fe;
+    background: rgba(255, 255, 255, 0.85);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #5b5675;
+    cursor: pointer;
+  }
+
+  .fs-style-tab.active {
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    color: #ffffff;
+    border-color: transparent;
+  }
+
+  .fs-product-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 0.85rem;
+  }
+
+  .fs-product-card {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(226, 219, 243, 0.9);
+    border-radius: 18px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.65rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .fs-modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: rgba(30, 27, 46, 0.55);
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .fs-modal-backdrop.open {
+    display: flex;
+  }
+
+  .fs-modal {
+    background: #ffffff;
+    border-radius: 22px;
+    max-width: 540px;
+    width: 100%;
+    padding: 1.5rem;
+    box-shadow: 0 24px 60px rgba(30, 27, 46, 0.25);
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+
+  @media (max-width: 720px) {
+    .fs-grid,
+    .fs-product-grid {
+      grid-template-columns: 1fr;
+    }
+    .fs-prep-hero {
+      background:
+        linear-gradient(180deg, rgba(251, 248, 255, 0.94) 0%, rgba(253, 242, 248, 0.9) 100%);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .fs-prep-grid,
+    .fs-survey-grid,
+    .fs-rings-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="fs-wrap">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Live Face Scan &amp; AI Skin Mesh</h1>
+      <p class="page-subtitle">
+        Upload a full-face photo or use your live camera for animated AI mesh, spot intensity, and 5-axis skin balance.
+      </p>
+    </div>
+    <a href="/scanner/skin-advisor/" class="btn btn-outline">Open Full Skin Advisor</a>
+  </div>
+
+  <div class="fs-prep-hero">
+    <div style="max-width:540px;">
+      <div class="fs-prep-header">
+        <h2>Before We Start</h2>
+        <p>Follow these 4 quick steps for the sharpest reading, facial mesh, and accurate score rings.</p>
+      </div>
+      <div class="fs-prep-grid">
+        <div class="fs-prep-item">
+          <div class="fs-prep-icon">👓</div>
+          <strong>Remove Eyeglasses</strong>
+          <span>Keep your eyes, forehead, and cheeks fully visible in the frame.</span>
+        </div>
+        <div class="fs-prep-item">
+          <div class="fs-prep-icon">💡</div>
+          <strong>Ensure Good Lighting</strong>
+          <span>Face natural daylight or soft indoor light with minimal harsh shadows.</span>
+        </div>
+        <div class="fs-prep-item">
+          <div class="fs-prep-icon">🎯</div>
+          <strong>Center Your Face</strong>
+          <span>Hold steady inside the corner brackets at 25–35 cm distance.</span>
+        </div>
+        <div class="fs-prep-item">
+          <div class="fs-prep-icon">📸</div>
+          <strong>Camera or Upload</strong>
+          <span>Use Start Camera or Upload Full Face to run the animated AI mesh scan.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fs-grid" style="margin-bottom: 1.5rem;">
+    <div class="fs-card">
+      {% csrf_token %}
+      <div class="fs-stage">
+        <span id="faceStatusPill" class="fs-status-pill">Camera idle</span>
+        <video id="faceVideo" autoplay playsinline muted></video>
+        <img id="capturedPreview" alt="Captured Face Preview" />
+        <canvas id="faceOverlayCanvas"></canvas>
+        <canvas id="captureCanvas" style="display:none;"></canvas>
+      </div>
+      <div class="fs-cam-actions">
+        <button type="button" id="startCamBtn" class="btn">Start Camera</button>
+        <button type="button" id="uploadFaceBtn" class="btn btn-outline">Upload Full Face</button>
+        <input type="file" id="uploadFaceInput" accept="image/*" style="display:none;" />
+        <button type="button" id="captureScanBtn" class="btn btn-secondary" disabled>Capture &amp; Analyze</button>
+        <button type="button" id="retakeScanBtn" class="btn btn-outline" style="display:none;">Retake</button>
+        <button type="button" id="stopCamBtn" class="btn btn-outline" disabled>Stop</button>
+      </div>
+    </div>
+
+    <div class="fs-card">
+      <h3 class="card-title">Skin Health Analysis</h3>
+      <div id="scanPlaceholder" class="empty-state">
+        Start your camera or upload a full-face photo to run the animated AI mesh, spot intensity bars, and 5-axis radar.
+      </div>
+
+      <div id="scanResultsBox" style="display:none;">
+        <div id="fsScoreBanner" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0.85rem 1rem;border-radius:16px;background:linear-gradient(135deg,#f5f3ff,#fdf2f8);border:1px solid #e9d5ff;margin-bottom:0.9rem;">
+          <div>
+            <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;color:#6d28d9;">AI Skin Score</div>
+            <div id="fsScoreText" style="font-size:1.65rem;font-weight:800;color:#1e1b2e;">--%</div>
+          </div>
+          <div id="fsIntensityBars" style="flex:1;display:grid;gap:0.35rem;"></div>
+        </div>
+
+        <div id="fsRingsGrid" class="fs-rings-grid"></div>
+
+        <div class="fs-radar-wrap">
+          <div style="font-size:0.82rem;font-weight:700;color:#1e1b2e;margin-bottom:0.35rem;">
+            Your Skin Balance Radar
+          </div>
+          <svg id="fsRadarChart" viewBox="0 0 260 240" aria-label="5-Axis Skin Radar"></svg>
+        </div>
+
+        <div class="fs-metrics-row">
+          <div class="fs-metric-box">
+            <small>Lighting</small>
+            <strong id="resLighting">-</strong>
+          </div>
+          <div class="fs-metric-box">
+            <small>Sharpness</small>
+            <strong id="resSharpness">-</strong>
+          </div>
+          <div class="fs-metric-box">
+            <small>Acne / Redness</small>
+            <strong id="resAcneMarks">-</strong>
+          </div>
+          <div class="fs-metric-box">
+            <small>Spots &amp; Texture</small>
+            <strong id="resSpotsTexture">-</strong>
+          </div>
+        </div>
+
+        <ul id="resObservationsList" style="margin:0;padding-left:1.15rem;font-size:0.88rem;color:var(--text-muted);"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="fs-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+      <div>
+        <h3 class="card-title" style="margin-bottom:0.2rem;">Personalized OTC Routine Builder</h3>
+        <p class="muted" style="margin:0;font-size:0.88rem;">
+          Answer 5 quick questions for non-sponsored Indian Pharmacy, D2C, and K-Beauty educational picks.
+        </p>
+      </div>
+      <button type="button" id="resetSurveyBtn" class="btn btn-sm btn-outline">Reset</button>
+    </div>
+
+    <form id="skinSurveyForm">
+      <div class="fs-survey-grid">
+        <div class="form-group">
+          <label for="qSkinType">1. Skin Type</label>
+          <select id="qSkinType" name="skin_type" required>
+            <option value="">Select skin type...</option>
+            <option value="oily">Oily / Shiny T-Zone</option>
+            <option value="dry">Dry / Flaky</option>
+            <option value="combination">Combination</option>
+            <option value="normal">Normal / Balanced</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="qPrimaryConcern">2. Primary Concern</label>
+          <select id="qPrimaryConcern" name="primary_concern" required>
+            <option value="">Select concern...</option>
+            <option value="acne">Acne &amp; Clogged Pores</option>
+            <option value="pigmentation">Dark Spots / Pigmentation</option>
+            <option value="dryness">Dehydration / Barrier Repair</option>
+            <option value="dullness">Uneven Tone / Dullness</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="qSensitivity">3. Sensitivity Level</label>
+          <select id="qSensitivity" name="sensitivity" required>
+            <option value="">Select sensitivity...</option>
+            <option value="low">Low (Tolerates actives well)</option>
+            <option value="medium">Moderate</option>
+            <option value="high">High (Reddens or stings easily)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="qSunExposure">4. Daily Sun Exposure</label>
+          <select id="qSunExposure" name="sun_exposure" required>
+            <option value="">Select exposure...</option>
+            <option value="low">Mostly Indoors</option>
+            <option value="moderate">Moderate Commute</option>
+            <option value="high">High Outdoor Sun</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="qRoutineGoal">5. Routine Preference</label>
+          <select id="qRoutineGoal" name="routine_goal" required>
+            <option value="">Select goal...</option>
+            <option value="minimal">Minimal 3-Step (Cleanser + Moisturizer + SPF)</option>
+            <option value="targeted">Targeted Active Treatment</option>
+            <option value="hydration">Deep Hydration &amp; Glow</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="surveyError" class="alert alert-danger" style="display:none;"></div>
+      <button type="submit" class="btn">Generate Routine Suggestions</button>
+    </form>
+
+    <div id="surveyResultBox" style="display:none;margin-top:1.35rem;padding-top:1.15rem;border-top:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+        <h3 id="surveyProfileTitle" style="margin:0;font-size:1.15rem;"></h3>
+        <span id="surveySensitivityBadge" class="badge badge-info"></span>
+      </div>
+      <p id="surveyProfileSummary" class="muted" style="margin:0.4rem 0 0.75rem;"></p>
+
+      <div id="fsStyleTabs" class="fs-style-tabs">
+        <button type="button" class="fs-style-tab active" data-style="pharmacy">Indian Pharmacy</button>
+        <button type="button" class="fs-style-tab" data-style="d2c">Active Serums &amp; D2C</button>
+        <button type="button" class="fs-style-tab" data-style="kbeauty">Korean (K-Beauty)</button>
+      </div>
+
+      <div id="surveyProductGrid" class="fs-product-grid"></div>
+    </div>
+
+    <div style="margin-top:1.5rem;padding-top:1.15rem;border-top:1px solid var(--border);">
+      <h4 style="margin:0 0 0.25rem;font-size:1.05rem;color:#1e1b2e;">Ingredient Conflict &amp; Layering Checker</h4>
+      <p class="muted" style="margin:0 0 0.75rem;font-size:0.84rem;">
+        Select 2 or more actives you plan to use together to check for irritation risks &amp; AM/PM timing.
+      </p>
+      <div id="ingCheckPills" style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:0.85rem;">
+        <button type="button" class="fs-style-tab ing-pill" data-ing="retinol">Retinol / Tretinoin</button>
+        <button type="button" class="fs-style-tab ing-pill" data-ing="bha">Salicylic Acid (BHA)</button>
+        <button type="button" class="fs-style-tab ing-pill" data-ing="aha">Glycolic / Lactic (AHA)</button>
+        <button type="button" class="fs-style-tab ing-pill" data-ing="vitc">Vitamin C</button>
+        <button type="button" class="fs-style-tab ing-pill" data-ing="bp">Benzoyl Peroxide</button>
+        <button type="button" class="fs-style-tab ing-pill" data-ing="niacinamide">Niacinamide</button>
+        <button type="button" class="fs-style-tab ing-pill" data-ing="azelaic">Azelaic Acid</button>
+        <button type="button" class="fs-style-tab ing-pill" data-ing="ha">Hyaluronic / Ceramides</button>
+      </div>
+      <div id="ingCheckResult" style="display:none;padding:0.85rem 1rem;border-radius:14px;font-size:0.86rem;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="fsProductModal" class="fs-modal-backdrop" aria-hidden="true">
+  <div class="fs-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+      <h3 id="fsModalTitle" style="margin:0;font-size:1.15rem;">Product Details</h3>
+      <button type="button" id="fsModalClose" class="btn btn-sm btn-outline">Close</button>
+    </div>
+    <div id="fsModalBody" style="font-size:0.92rem;color:#334155;"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/face_scan.js' %}?v=99"></script>
+{% endblock %}

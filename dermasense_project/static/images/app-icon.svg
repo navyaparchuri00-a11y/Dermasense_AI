@@ -1,0 +1,19 @@
+/* Seamless Background-Blended Prep Card — Zero Overlap */
+  .fs-prep-hero {
+    background:
+      linear-gradient(90deg, rgba(251, 248, 255, 0.98) 0%, rgba(253, 242, 248, 0.96) 49%, rgba(255, 255, 255, 0.0) 64%),
+      url("{% static 'images/prep-skin.png' %}") 108% 28% / 58% auto no-repeat,
+      #fbf8ff;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 24px;
+    padding: 1.5rem 1.65rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1.35rem;
+  }
+
+  .fs-prep-split {
+    display: grid;
+    grid-template-columns: 0.96fr 1.04fr;
+    gap: 1.25rem;
+    align-items: center;
+  }

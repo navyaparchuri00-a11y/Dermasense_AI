@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Compare Two Scans — DermaSense AI{% endblock %}
+
+{% block content %}
+<style>
+  .cmp-wrap { max-width: 1120px; margin: 0.5rem auto 2.5rem; }
+  .cmp-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; }
+  .cmp-stage {
+    position: relative;
+    width: 100%;
+    max-width: 680px;
+    aspect-ratio: 4 / 3;
+    margin: 0 auto 1rem;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #0f172a;
+    border: 1px solid var(--border);
+  }
+  .cmp-stage img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    user-select: none;
+  }
+  .cmp-overlay {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    width: 50%;
+    border-right: 2px solid #ffffff;
+  }
+  .cmp-overlay img {
+    width: 680px;
+    max-width: none;
+    height: 100%;
+    object-fit: contain;
+  }
+  .cmp-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-top: 1.1rem;
+  }
+  .cmp-metric {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 0.85rem;
+    text-align: center;
+  }
+  .cmp-metric small { display: block; color: var(--text-muted); font-size: 0.76rem; font-weight: 700; text-transform: uppercase; }
+  .cmp-metric strong { font-size: 1.05rem; color: #1e1b2e; }
+  @media (max-width: 720px) {
+    .cmp-controls, .cmp-metrics { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="cmp-wrap">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Before &amp; After Scan Comparison</h1>
+      <p class="page-subtitle">Select any two saved scans to compare visual changes with the wipe slider.</p>
+    </div>
+    <a href="{% url 'scanner:history' %}" class="btn btn-outline">Back to History</a>
+  </div>
+
+  {% if scans|length < 2 %}
+    <div class="card empty-state">
+      You need at least 2 saved scans to compare progress. <a href="{% url 'scanner:upload' %}">Upload another scan</a> to unlock side-by-side comparison.
+    </div>
+  {% else %}
+    <div class="card">
+      <div class="cmp-controls">
+        <div class="form-group" style="margin:0;">
+          <label for="compareLeftSelect">Before Scan (Left)</label>
+          <select id="compareLeftSelect">
+            {% for s in scans %}
+              <option value="{% url 'scanner:protected_image' s.id 'original' %}"
+                data-class="{{ s.prediction.predicted_class|default:'Scan' }}"
+                data-conf="{{ s.prediction.confidence|default:0 }}"
+                {% if forloop.last %}selected{% endif %}>
+                #{{ s.id }} — {{ s.prediction.predicted_class|default:"Pending" }} ({{ s.created_at|date:"M d, Y" }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin:0;">
+          <label for="compareRightSelect">After Scan (Right)</label>
+          <select id="compareRightSelect">
+            {% for s in scans %}
+              <option value="{% url 'scanner:protected_image' s.id 'original' %}"
+                data-class="{{ s.prediction.predicted_class|default:'Scan' }}"
+                data-conf="{{ s.prediction.confidence|default:0 }}"
+                {% if forloop.first %}selected{% endif %}>
+                #{{ s.id }} — {{ s.prediction.predicted_class|default:"Pending" }} ({{ s.created_at|date:"M d, Y" }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="cmp-stage" id="cmpStage">
+        <img id="cmpRightImg" alt="After Scan" />
+        <div class="cmp-overlay" id="cmpOverlay">
+          <img id="cmpLeftImg" alt="Before Scan" />
+        </div>
+      </div>
+
+      <div style="max-width:680px;margin:0 auto;">
+        <label for="compareSlider" style="font-size:0.82rem;font-weight:700;color:var(--text-muted);display:block;margin-bottom:0.35rem;">
+          Drag Wipe Slider (Left: Before | Right: After)
+        </label>
+        <input type="range" id="compareSlider" min="0" max="100" value="50" style="width:100%;" />
+      </div>
+
+      <div class="cmp-metrics">
+        <div class="cmp-metric">
+          <small>Before Prediction</small>
+          <strong id="cmpBeforeMeta">-</strong>
+        </div>
+        <div class="cmp-metric">
+          <small>After Prediction</small>
+          <strong id="cmpAfterMeta">-</strong>
+        </div>
+        <div class="cmp-metric">
+          <small>Confidence Delta</small>
+          <strong id="cmpConfDelta">-</strong>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const leftSel = document.getElementById("compareLeftSelect");
+  const rightSel = document.getElementById("compareRightSelect");
+  const leftImg = document.getElementById("cmpLeftImg");
+  const rightImg = document.getElementById("cmpRightImg");
+  const overlay = document.getElementById("cmpOverlay");
+  const stage = document.getElementById("cmpStage");
+  const slider = document.getElementById("compareSlider");
+  const beforeMeta = document.getElementById("cmpBeforeMeta");
+  const afterMeta = document.getElementById("cmpAfterMeta");
+  const confDelta = document.getElementById("cmpConfDelta");
+
+  if (!leftSel || !rightSel) return;
+
+  function syncWidth() {
+    if (stage && leftImg) leftImg.style.width = stage.clientWidth + "px";
+  }
+
+  function updateView() {
+    const lOpt = leftSel.options[leftSel.selectedIndex];
+    const rOpt = rightSel.options[rightSel.selectedIndex];
+    if (leftImg) leftImg.src = lOpt.value;
+    if (rightImg) rightImg.src = rOpt.value;
+
+    const lConf = parseFloat(lOpt.dataset.conf || 0);
+    const rConf = parseFloat(rOpt.dataset.conf || 0);
+    if (beforeMeta) beforeMeta.textContent = `${lOpt.dataset.class} (${lConf.toFixed(1)}%)`;
+    if (afterMeta) afterMeta.textContent = `${rOpt.dataset.class} (${rConf.toFixed(1)}%)`;
+    if (confDelta) {
+      const diff = rConf - lConf;
+      confDelta.textContent = (diff >= 0 ? "+" : "") + diff.toFixed(1) + "%";
+    }
+    syncWidth();
+  }
+
+  if (slider && overlay) {
+    slider.addEventListener("input", function () {
+      overlay.style.width = slider.value + "%";
+    });
+  }
+
+  leftSel.addEventListener("change", updateView);
+  rightSel.addEventListener("change", updateView);
+  window.addEventListener("resize", syncWidth);
+  updateView();
+});
+</script>
+{% endblock %}

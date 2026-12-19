@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Verify Doctors | Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Verify Doctor Credentials</h1>
+    <p class="page-subtitle">Inspect medical registration numbers and uploaded credentials before approving.</p>
+  </div>
+  <a href="{% url 'admin_app:admin_dashboard' %}" class="btn btn-outline">Back to Admin Dashboard</a>
+</div>
+
+{% if pending_doctors %}
+  <div class="grid grid-2">
+    {% for doc in pending_doctors %}
+      <div class="card">
+        <h3 class="card-title">Dr. {{ doc.user.full_name }}</h3>
+        <p style="margin:0.35rem 0;"><strong>License:</strong> <code>{{ doc.medical_license_number }}</code></p>
+        <p style="margin:0.35rem 0;"><strong>Qualifications:</strong> {{ doc.qualifications }} ({{ doc.experience_years }} yrs)</p>
+        <p style="margin:0.35rem 0;"><strong>Clinic:</strong> {{ doc.clinic_name }}, {{ doc.city }} &middot; Fee &#8377;{{ doc.consultation_fee }}</p>
+
+        <div style="margin:0.75rem 0;">
+          <strong>Submitted Documents:</strong>
+          {% if doc.verification_docs.all %}
+            <ul style="margin:0.35rem 0; padding-left:1.2rem;">
+              {% for d in doc.verification_docs.all %}
+                <li>
+                  {{ d.get_doc_type_display }} &mdash;
+                  <a href="{% url 'doctors:protected_doc' d.id %}" target="_blank">Inspect File</a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <span class="muted">No credential files uploaded yet.</span>
+          {% endif %}
+        </div>
+
+        <form method="post" action="{% url 'admin_app:decide_doctor_verification' doc.id %}">
+          {% csrf_token %}
+          <div class="form-group">
+            <input type="text" name="reason" placeholder="Rejection reason (only if rejecting)" />
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="submit" name="decision" value="verify" class="btn btn-sm">Approve &amp; Verify</button>
+            <button type="submit" name="decision" value="reject" class="btn btn-sm btn-danger">Reject</button>
+          </div>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <div class="empty-state">No pending doctor verifications right now.</div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+                                         precision    recall  f1-score   support
+
+                          Acne_Vulgaris     0.8750    0.7778    0.8235         9
+Actinic_solar_Damage(Actinic_Keratosis)     0.7273    0.8889    0.8000         9
+                        Alopecia_Areata     0.9000    1.0000    0.9474         9
+                   Basal_Cell_Carcinoma     1.0000    0.5556    0.7143         9
+                                 Eczema     1.0000    0.7778    0.8750         9
+                     Malignant_Melanoma     0.8000    0.8889    0.8421         9
+                              Psoriasis     0.8889    0.8889    0.8889         9
+                                Rosacea     0.7273    0.8889    0.8000         9
+                   Seborrheic_Keratosis     0.7778    0.7778    0.7778         9
+                         Tinea_Corporis     0.9000    1.0000    0.9474         9
+
+                               accuracy                         0.8444        90
+                              macro avg     0.8596    0.8444    0.8416        90
+                           weighted avg     0.8596    0.8444    0.8416        90

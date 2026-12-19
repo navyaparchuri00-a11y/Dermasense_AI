@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Platform Reports | Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Platform Monitoring &amp; Reports</h1>
+    <p class="page-subtitle">Live summary of AI scans, uncertain predictions, and appointment statuses.</p>
+  </div>
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+    <a href="?export=csv" class="btn btn-secondary">Download CSV Report</a>
+    <a href="{% url 'admin_app:admin_dashboard' %}" class="btn btn-outline">Back to Admin Dashboard</a>
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:1.5rem;">
+  <div class="stat-card"><div class="stat-label">Registered Users</div><div class="stat-value">{{ total_users|default:0 }}</div></div>
+  <div class="stat-card"><div class="stat-label">Doctor Profiles</div><div class="stat-value">{{ total_doctors|default:0 }}</div></div>
+  <div class="stat-card"><div class="stat-label">Support Tickets</div><div class="stat-value">{{ total_complaints|default:0 }}</div></div>
+  <div class="stat-card"><div class="stat-label">User Feedback</div><div class="stat-value">{{ total_feedback|default:0 }}</div></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3 class="card-title">AI Scan Breakdown</h3>
+    <p><strong>Total Scans:</strong> {{ total_scans|default:0 }} &middot; <strong>Uncertain Flagged:</strong> {{ uncertain_count|default:0 }}</p>
+    {% if class_counts %}
+      <ul>
+        {% for row in class_counts %}
+          <li>{{ row.predicted_class }}: <strong>{{ row.total }}</strong></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">No AI predictions recorded yet.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Appointment Status Breakdown</h3>
+    {% if appointment_stats %}
+      <ul>
+        {% for row in appointment_stats %}
+          <li>{{ row.status }}: <strong>{{ row.total }}</strong></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">No appointments recorded yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

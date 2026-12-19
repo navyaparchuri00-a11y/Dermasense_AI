@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Verify Your Email | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 540px; margin: 0 auto;">
+  <h2 style="margin-top:0;">Verify Your Email Address</h2>
+  <p>
+    We sent an activation link to your email address. Please open your inbox (and spam folder) and click the verification link before signing in.
+  </p>
+  <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:1rem;">
+    <a href="{% url 'accounts:login' %}" class="btn">Go to Login</a>
+    <a href="{% url 'accounts:resend_verification' %}" class="btn btn-outline">Resend Verification Email</a>
+  </div>
+</div>
+{% endblock %}

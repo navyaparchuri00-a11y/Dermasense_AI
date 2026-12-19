@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Admin Control Dashboard</h1>
+    <p class="page-subtitle">Manage users, verify doctor credentials, monitor appointments, feedback, and platform activity.</p>
+  </div>
+  <a href="/admin/" class="btn btn-outline">Django DB Admin</a>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:1.5rem;">
+  <div class="stat-card"><div class="stat-label">Users</div><div class="stat-value">{{ total_users|default:0 }}</div></div>
+  <div class="stat-card"><div class="stat-label">Pending Doctors</div><div class="stat-value">{{ pending_doctors|default:0 }}</div></div>
+  <div class="stat-card"><div class="stat-label">Appointments</div><div class="stat-value">{{ total_appointments|default:0 }}</div></div>
+  <div class="stat-card"><div class="stat-label">Open Complaints</div><div class="stat-value">{{ open_complaints|default:0 }}</div></div>
+</div>
+
+<div class="card" style="margin-bottom:1.5rem;">
+  <h3 class="card-title">Admin Management Modules</h3>
+  <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+    <a href="{% url 'admin_app:manage_users' %}" class="btn btn-sm">Manage Users</a>
+    <a href="{% url 'admin_app:verify_doctors' %}" class="btn btn-sm btn-secondary">Verify Doctors</a>
+    <a href="{% url 'admin_app:manage_doctors' %}" class="btn btn-sm btn-outline">Manage Doctors</a>
+    <a href="{% url 'admin_app:manage_appointments' %}" class="btn btn-sm btn-outline">Manage Appointments</a>
+    <a href="{% url 'admin_app:manage_complaints' %}" class="btn btn-sm btn-outline">Manage Complaints</a>
+    <a href="{% url 'admin_app:feedback_management' %}" class="btn btn-sm btn-outline">Feedback ({{ unreviewed_feedback|default:0 }} new)</a>
+    <a href="{% url 'admin_app:reports' %}" class="btn btn-sm btn-outline">Platform Reports</a>
+    <a href="{% url 'admin_app:manage_platform_info' %}" class="btn btn-sm btn-outline">Manage Platform Info</a>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3 class="card-title">Recent Platform Scans</h3>
+    {% if recent_scans %}
+      <ul style="margin:0; padding-left:1.15rem;">
+        {% for s in recent_scans %}
+          <li>Scan #{{ s.id }} by {{ s.user.full_name }} &mdash; {% if s.prediction %}{{ s.prediction.predicted_class }} ({{ s.prediction.confidence_pct }}%){% else %}Pending{% endif %}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">No scans recorded yet.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Recent Appointments</h3>
+    {% if recent_appointments %}
+      <ul style="margin:0; padding-left:1.15rem;">
+        {% for a in recent_appointments %}
+          <li><code>{{ a.appointment_code }}</code>: {{ a.patient.full_name }} &rarr; Dr. {{ a.doctor.user.full_name }} ({{ a.get_status_display }})</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">No appointments recorded yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

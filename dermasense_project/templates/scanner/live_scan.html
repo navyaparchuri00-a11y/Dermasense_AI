@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Live Camera Scan | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Live Camera Skin Scan</h1>
+    <p class="page-subtitle">Hold the affected skin spot close inside the centered target square so background clutter is excluded.</p>
+  </div>
+  <a href="{% url 'scanner:upload' %}" class="btn btn-outline">Upload File Instead</a>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3 class="card-title">Camera Target Viewport</h3>
+    <div class="preview-box camera-stage" style="margin-bottom:1rem;">
+      <video id="cameraVideo" autoplay playsinline style="display:none;"></video>
+      <div id="cameraTargetBox" class="camera-target-box" style="display:none;">
+        <span>Align skin spot inside box</span>
+      </div>
+      <canvas id="cameraCanvas" style="display:none;"></canvas>
+      <span id="cameraStatus" style="padding:1rem; text-align:center;">Click "Start Camera" to enable live close-up capture.</span>
+    </div>
+    <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+      <button type="button" id="startCameraBtn" class="btn">Start Camera</button>
+      <button type="button" id="captureFrameBtn" class="btn btn-secondary" disabled>Capture Target Area</button>
+      <button type="button" id="retakeCameraBtn" class="btn btn-outline" disabled>Retake</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Submit Captured Close-Up</h3>
+    <div class="alert alert-info">
+      <strong>Important for Accurate Results:</strong> Do not take a wide room selfie. Hold the skin area 10&ndash;15 cm from the camera so <strong>only skin</strong> fills the glowing square box.
+    </div>
+    <p class="muted">
+      Once captured, OpenCV checks sharpness and brightness before running the <code>.keras</code> model and OOD similarity check.
+    </p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" id="capturedImageData" name="captured_image_data" />
+      <div class="form-group">
+        <label for="liveBodySite">Body Area (Optional)</label>
+        <input type="text" id="liveBodySite" name="body_site" placeholder="e.g., Forearm, cheek, elbow" />
+      </div>
+      <button type="submit" id="analyzeCapturedBtn" class="btn" style="width:100%;" disabled>
+        Analyze Captured Skin Area
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/camera.js' %}?v=6"></script>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Educational Recommendations | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">General Skin Health Education</h1>
+    <p class="page-subtitle">Educational overview, symptoms, general care, precautions, product categories, and dermatologist consultation triggers.</p>
+  </div>
+  <a href="{% url 'doctors:search' %}" class="btn">Consult a Verified Dermatologist</a>
+</div>
+
+<div class="alert alert-warning">
+  <strong>Educational Information Only:</strong> DermaSense AI does not claim definitive medical diagnosis and never prescribes medications or dosages. Always consult a qualified dermatologist for clinical decisions.
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  <h3 class="card-title">Browse Supported Conditions (10 Trained Classes)</h3>
+  <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+    {% for item in all_conditions %}
+      <a href="{% url 'scanner:recommendations' %}?condition={{ item.raw_key|urlencode }}"
+         class="btn btn-sm {% if selected_class == item.raw_key %}btn-secondary{% else %}btn-outline{% endif %}">
+        {{ item.title }}
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if recommendation %}
+  <div class="card" style="margin-bottom: 1.25rem;">
+    <h2 style="margin-top:0;">{{ recommendation.title }}</h2>
+    <p>{{ recommendation.overview }}</p>
+  </div>
+
+  <div class="grid grid-2" style="margin-bottom: 1.25rem;">
+    <div class="card">
+      <h3 class="card-title">Common Symptoms</h3>
+      <ul style="margin:0; padding-left:1.2rem;">
+        {% for s in recommendation.common_symptoms %}
+          <li>{{ s }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <h3 class="card-title">General Skincare Information</h3>
+      <ul style="margin:0; padding-left:1.2rem;">
+        {% for g in recommendation.general_skincare %}
+          <li>{{ g }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-bottom: 1.25rem;">
+    <div class="card">
+      <h3 class="card-title">Basic Precautions</h3>
+      <ul style="margin:0; padding-left:1.2rem;">
+        {% for p in recommendation.basic_precautions %}
+          <li>{{ p }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <h3 class="card-title">When to Consult a Dermatologist</h3>
+      <p style="margin-bottom:0;">{{ recommendation.when_to_consult_dermatologist }}</p>
+    </div>
+  </div>
+
+  {% if recommendation.suggested_products %}
+    <div class="card" style="margin-bottom: 1.25rem;">
+      <h3 class="card-title">General Skincare Product Suggestions (Non-Prescription OTC Categories)</h3>
+      <ul style="margin:0; padding-left:1.2rem; line-height:1.7;">
+        {% for prod in recommendation.suggested_products %}
+          <li>{{ prod }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <div class="alert alert-warning" style="margin-top: 1rem;">
+    <strong>{{ recommendation.product_disclaimer|default:"Product & Medical Disclaimer: General non-prescription skincare categories for educational awareness only—not medical prescriptions. Always consult a qualified dermatologist before starting any product." }}</strong>
+  </div>
+{% else %}
+  <div class="card">
+    <div class="empty-state">
+      Select any of the 10 supported skin conditions above—or run a scan—to view tailored educational guidance and general skincare product categories.
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

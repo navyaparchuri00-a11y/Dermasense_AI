@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Upload Skin Image | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="ds-page-banner" style="background-image: linear-gradient(90deg, rgba(251,248,255,0.98) 0%, rgba(253,242,248,0.95) 52%, rgba(255,255,255,0.0) 72%), url('{% static 'images/lesion-banner.png' %}');">
+  <div class="ds-page-banner-inner">
+    <h1 class="page-title">Upload Skin Image for Analysis</h1>
+    <p class="page-subtitle">Images pass through OpenCV blur &amp; lighting checks before running the trained <code>.keras</code> CNN.</p>
+    <a href="{% url 'scanner:live_scan' %}" class="btn btn-outline">Switch to Live Camera</a>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3 class="card-title">Select Image</h3>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="dropzone" id="uploadDropzone">
+        <p style="margin-top:0;"><strong>Drag &amp; drop a skin image here</strong> or choose a file below</p>
+        <input type="file" id="skinImageInput" name="image" accept="image/jpeg,image/png" required />
+        <p class="muted" style="margin-bottom:0; font-size:0.84rem;">Supported formats: JPG, JPEG, PNG</p>
+      </div>
+      <div class="form-group" style="margin-top:1rem;">
+        <label for="bodySite">Body Area (Optional)</label>
+        <input type="text" id="bodySite" name="body_site" placeholder="e.g., Left forearm, cheek, scalp" />
+      </div>
+      <button type="submit" class="btn" style="width:100%;">Run Quality Check &amp; Analyze</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Image Preview &amp; Capture Checklist</h3>
+    <div class="preview-box" style="margin-bottom:1rem;">
+      <span id="uploadPreviewText">Image preview will appear here</span>
+      <img id="uploadPreviewImg" alt="Selected skin preview" style="display:none;" />
+    </div>
+    <ul class="muted" style="margin:0; padding-left:1.2rem; font-size:0.9rem;">
+      <li>Use bright, even natural lighting without harsh shadows or flash glare.</li>
+      <li>Hold the camera steady so the skin lesion is sharp and in focus.</li>
+      <li>Avoid heavy makeup, filters, or blurry motion shots.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

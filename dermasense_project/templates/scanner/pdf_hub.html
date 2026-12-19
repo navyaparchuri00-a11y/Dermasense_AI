@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}PDF Report Downloader | DermaSense AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Download PDF Analysis Reports</h1>
+    <p class="page-subtitle">Export downloadable ReportLab clinical-style educational PDFs containing your skin photo, Grad-CAM maps, top probabilities, and care notes.</p>
+  </div>
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+    {% if latest_scan %}
+      <a href="{% url 'scanner:download_pdf' latest_scan.id %}" class="btn btn-secondary">Download Latest PDF (#{{ latest_scan.id }})</a>
+    {% endif %}
+    <a href="{% url 'scanner:upload' %}" class="btn">New Skin Analysis</a>
+  </div>
+</div>
+
+<div class="card">
+  {% if scans %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Scan ID</th>
+            <th>Date &amp; Time</th>
+            <th>Body Area</th>
+            <th>CNN Top Match</th>
+            <th>Quality (Sharpness / Light)</th>
+            <th>PDF Report</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for scan in scans %}
+            <tr>
+              <td><code>#{{ scan.id }}</code></td>
+              <td>{{ scan.uploaded_at|date:"M d, Y H:i" }}</td>
+              <td>{{ scan.body_site|default:"Not specified" }}</td>
+              <td>
+                {% if scan.prediction %}
+                  <strong>{{ scan.prediction.predicted_class }}</strong> ({{ scan.prediction.confidence_pct }}%)
+                  {% if scan.prediction.is_uncertain %}<span class="badge badge-warning">Uncertain</span>{% endif %}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td>{{ scan.blur_score }} / {{ scan.brightness_score }}</td>
+              <td style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                <a href="{% url 'scanner:download_pdf' scan.id %}" class="btn btn-sm btn-secondary">Download PDF</a>
+                <a href="{% url 'scanner:results' scan.id %}" class="btn btn-sm btn-outline">View Analysis</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3 style="margin-top:0;">No Skin Scans Ready for PDF Export</h3>
+      <p>Run your first Skin Analysis using Image Upload or Live Camera to generate a downloadable PDF report.</p>
+      <a href="{% url 'scanner:upload' %}" class="btn">Start Skin Analysis</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
